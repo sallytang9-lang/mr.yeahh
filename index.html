@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>未寫完的那一頁｜葉石濤互動視覺小說（HCI 升級版 v4.0）</title>
+<style>
+:root {
+  --bg-dark: #13161c;
+  --bg-card: #1b2028;
+  --text-main: #eee8db;
+  --text-muted: #c9c0b0;
+  --accent: #f4c988;
+  --accent-glow: #fff1c6;
+  --border-subtle: #3d352e;
+  --stat-literary: #7ec8e3;
+  --stat-survival: #e39a7e;
+  --era-glow: #262b36;
+  --topbar-h: 56px;
+}
+body[data-era="1943"]     { --era-glow: #3a2a22; }
+body[data-era="1951"]     { --era-glow: #1d2633; }
+body[data-era="1965"]     { --era-glow: #33291f; }
+body[data-era="parallel"] { --era-glow: #1b2a33; }
+body[data-era="true"]     { --era-glow: #4a3922; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  background: radial-gradient(circle at 50% 0%, var(--era-glow) 0%, var(--bg-dark) 70%) fixed;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  font-family: "Noto Serif TC", "PMingLiU", "Songti TC", serif;
+  font-size: 18px;
+  line-height: 1.85;
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body.game { overflow: hidden; }
+button { font-family: inherit; }
+
+/* ========== 頂部列 ========== */
+#topbar {
+  position: sticky; top: 0; z-index: 100;
+  height: var(--topbar-h);
+  background: rgba(19,22,28,.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(244,201,136,.16);
+  padding: 0 1.2em;
+  display: flex; align-items: center; gap: .8em;
+}
+.nav-btn {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(244,201,136,.35);
+  color: var(--accent);
+  font-size: .82em;
+  padding: .3em .85em;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+  display: inline-flex; align-items: center; gap: .35em;
+  min-height: 36px;
+}
+.nav-btn:hover:not(:disabled) { background: rgba(244,201,136,.18); border-color: var(--accent); }
+.nav-btn:disabled { opacity: .35; cursor: not-allowed; }
+.nav-btn:focus-visible, .stack-choice:focus-visible, .cta:focus-visible, .ghost:focus-visible, .art-hotspot:focus-visible, .term:focus-visible, .cbadge:focus-visible {
+  outline: 2px solid var(--accent-glow); outline-offset: 2px;
+}
+
+.progress {
+  list-style: none; padding: 0; margin: 0 0 0 1.4em;
+  display: flex; align-items: center;
+  font-size: .78em; color: #8d8577;
+}
+.progress li { display: flex; align-items: center; gap: .45em; white-space: nowrap; }
+.progress li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #5c5244; flex: none; }
+.progress .bar { width: 34px; height: 2px; background: #3d362d; margin: 0 .55em; flex: none; }
+.progress .bar.done { background: #b08a58; }
+.progress li.done { color: #c9a777; }
+.progress li.done::before { background: #b08a58; border-color: #b08a58; }
+.progress li.current { color: var(--accent-glow); font-weight: bold; }
+.progress li.current::before { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 4px rgba(244,201,136,.2); }
+.progress li.current.parallel { color: #9ee2fa; }
+.progress li.current.parallel::before { border-color: #7ec8e3; background: #7ec8e3; box-shadow: 0 0 0 4px rgba(126,200,227,.2); }
+.progress li.current.true { color: #ffd98f; }
+.progress li.current.true::before { border-color: #ffd98f; background: #ffd98f; box-shadow: 0 0 0 4px rgba(255,217,143,.25); }
+.parallel-stamp.true-stamp { border-color: #ffd98f; color: #ffd98f; background: rgba(40,28,12,.7); letter-spacing: .5em; padding-right: .7em; }
+
+.hud-stats {
+  display: flex; align-items: center; gap: 1em;
+  font-size: .8em;
+  background: rgba(0,0,0,.35);
+  padding: .3em .9em;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.08);
+  margin-left: auto;
+}
+.stat-item { display: flex; align-items: center; gap: .45em; position: relative; }
+.stat-bar-bg { width: 64px; height: 6px; background: rgba(255,255,255,.12); border-radius: 99px; overflow: hidden; }
+.stat-bar-fill { height: 100%; transition: width .6s cubic-bezier(.22,1,.36,1); }
+#bar-literary { background: var(--stat-literary); width: 50%; }
+#bar-survival { background: var(--stat-survival); width: 50%; }
+.stat-delta { position: absolute; top: 20px; right: 0; font-weight: bold; opacity: 0; pointer-events: none; transition: opacity .3s, transform .5s; }
+.stat-delta.show { opacity: 1; transform: translateY(5px); }
+.stat-item.flash .stat-bar-bg { box-shadow: 0 0 0 2px rgba(255,241,198,.45); }
+
+.menu-wrap { position: relative; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 8px);
+  background: #1b2028; border: 1px solid #786043; border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.7);
+  padding: 6px; min-width: 210px;
+  display: flex; flex-direction: column;
+}
+.menu button {
+  background: transparent; border: 0; color: var(--text-main);
+  text-align: left; padding: .6em .8em; border-radius: 8px; cursor: pointer;
+  font-size: .9em; display: flex; justify-content: space-between; gap: 1em;
+}
+.menu button:hover, .menu button:focus-visible { background: rgba(244,201,136,.14); outline: none; }
+.menu em { font-style: normal; color: var(--accent); }
+
+/* ========== 主舞台：撐滿螢幕 ========== */
+#col { width: 100%; padding: 16px 16px 16px; will-change: transform, opacity; }
+/* 舞台固定 16:9，與插圖同比例 → 圖片完整顯示不裁切；寬高取「螢幕放得下的最大值」 */
+.scene-wrap { position: relative; margin: 0 auto; aspect-ratio: 16 / 9;
+  width: min(100%, calc((100vh - var(--topbar-h) - 48px) * 16 / 9)); }
+.scene {
+  position: relative; width: 100%; height: 100%;
+  border-radius: 14px; overflow: hidden; overflow: clip;
+  border: 1px solid #6f5a40;
+  box-shadow: 0 20px 50px rgba(0,0,0,.55);
+  background: #0e0f13;
+  container-type: size;
+}
+/* 圖片層：保持原圖比例並「蓋滿」畫面，熱區以圖片百分比定位，螢幕比例不同也不會跑掉 */
+.scene-bg {
+  /* --fy：裁切時的垂直焦點（0 = 保留上方，1 = 保留下方）；桌面物件在下方，所以預設偏下 */
+  position: absolute;
+  width:  max(100cqw, calc(100cqh * var(--ar, 1.5)));
+  height: max(100cqh, calc(100cqw / var(--ar, 1.5)));
+  left: calc((100cqw - max(100cqw, calc(100cqh * var(--ar, 1.5)))) * .5);
+  top:  calc((100cqh - max(100cqh, calc(100cqw / var(--ar, 1.5)))) * var(--fy, .8));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  transition: filter .9s ease;
+}
+#scene-svg, #scene-svg svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene-tint  { position: absolute; inset: 0; pointer-events: none; transition: background .9s ease; }
+.scene-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(8,9,12,.8) 0%, rgba(8,9,12,0) 40%); transition: opacity .5s; }
+.scene-wrap.in-interact .scene-shade { opacity: .2; }
+
+/* 色調（僅在使用暫代圖時套用；換上專屬插圖後自動關閉） */
+.tint-title .scene-bg   { filter: blur(4px) brightness(.4) saturate(.9); }
+.tint-sepia .scene-bg   { filter: sepia(.55) saturate(1.1) brightness(.95); }
+.tint-sepia .scene-tint { background: radial-gradient(circle at 50% 120%, rgba(255,140,70,.18), transparent 60%); }
+.tint-cold .scene-bg    { filter: grayscale(.55) brightness(.85); }
+.tint-cold .scene-tint  { background: rgba(60,90,140,.18); mix-blend-mode: multiply; }
+.tint-parallel .scene-bg   { filter: grayscale(1) contrast(1.1) brightness(.62); }
+.tint-parallel .scene-tint { background: linear-gradient(160deg, rgba(80,160,200,.28), rgba(20,30,50,.4)); mix-blend-mode: screen; }
+.tint-dawn .scene-bg    { filter: brightness(1.18) saturate(1.2) sepia(.18); }
+.tint-dawn .scene-tint  { background: radial-gradient(circle at 70% 25%, rgba(255,214,140,.45), transparent 55%); mix-blend-mode: screen; }
+.tint-1965 .scene-bg    { filter: sepia(.25) saturate(1.15) brightness(1.08) hue-rotate(-8deg); }
+.tint-1965 .scene-tint  { background: linear-gradient(100deg, rgba(255,220,160,.22), transparent 55%); mix-blend-mode: screen; }
+
+.scene-label {
+  position: absolute; top: 14px; left: 14px; z-index: 7;
+  background: rgba(23,27,34,.86);
+  border: 1px solid #a88b65; border-radius: 7px;
+  padding: 2px 12px; font-size: .8em;
+}
+.parallel-stamp {
+  position: absolute; top: 58px; right: 16px; z-index: 7;
+  border: 2px solid #9ee2fa; color: #9ee2fa;
+  padding: 2px 12px; border-radius: 6px; font-size: .8em; letter-spacing: .2em;
+  transform: rotate(4deg); background: rgba(10,20,30,.6);
+}
+.replay-btn {
+  position: absolute; right: 14px; top: 14px; z-index: 9;
+  background: rgba(20,22,28,.82); color: var(--text-muted);
+  border: 1px solid rgba(255,255,255,.2); border-radius: 99px;
+  padding: 3px 12px; font-size: .78em; cursor: pointer;
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.scene-wrap.in-interact .replay-btn.has-lines { opacity: 1; pointer-events: auto; }
+.replay-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+/* 標題畫面 */
+.title-overlay {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 1em;
+}
+.title-overlay .eyebrow { font-size: .85em; letter-spacing: .3em; color: #d9b27c; }
+.title-overlay h1 { font-size: clamp(2.4em, 7vw, 4.6em); color: #f6dcb0; margin: .15em 0 .1em; letter-spacing: .12em; text-shadow: 0 4px 24px rgba(0,0,0,.8); }
+.title-overlay > p { margin: 0 0 1.6em; color: #e3d6c2; font-size: 1.1em; }
+.guide-chips { display: flex; flex-wrap: wrap; gap: .7em; justify-content: center; margin: 2.2em 0 .8em; }
+.guide-chips span { background: rgba(10,12,16,.6); border: 1px solid rgba(244,201,136,.25); border-radius: 99px; padding: .35em 1em; font-size: .85em; color: #ddd3c3; }
+.fine { font-size: .78em; color: #9c9384; margin: 0; }
+
+/* ========== 對話框 ========== */
+.dialog {
+  position: absolute; left: 50%; bottom: 3.5%;
+  transform: translateX(-50%);
+  width: min(92%, 1180px);
+  z-index: 8;
+  background: rgba(14,16,21,.88);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(244,201,136,.35);
+  border-radius: 14px;
+  padding: 1.3em 1.8em 1.5em;
+  min-height: 7.6em;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity .35s, transform .35s;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5);
+}
+.scene-wrap.in-interact .dialog { opacity: 0; transform: translate(-50%, 14px); pointer-events: none; }
+.dlg-speaker {
+  position: absolute; top: -1em; left: 1.3em;
+  background: #3a2f22; color: var(--accent-glow);
+  border: 1px solid #a88b65; border-radius: 99px;
+  padding: 0 1em; font-size: .85em; line-height: 1.9;
+}
+.dlg-text { font-size: 1.28em; line-height: 1.8; min-height: 2em; }
+.dlg-text.memory { color: #f5d7aa; font-style: italic; }
+.dlg-text.quote  { color: #f6ddba; font-style: italic; }
+.dlg-meta { position: absolute; top: 7px; right: 12px; display: flex; gap: .6em; align-items: center; font-size: .72em; color: #8d8577; }
+.dlg-skip { background: transparent; border: 1px solid rgba(255,255,255,.18); color: #b0a796; border-radius: 99px; padding: 0 .7em; cursor: pointer; font-size: 1em; line-height: 1.8; }
+.dlg-skip:hover { color: var(--accent); border-color: var(--accent); }
+.dlg-next { position: absolute; right: 16px; bottom: 8px; color: var(--accent); font-size: .85em; opacity: 0; }
+.dialog.done .dlg-next { opacity: 1; animation: blink 1.1s ease-in-out infinite; }
+@keyframes blink { 0%,100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(3px); opacity: .4; } }
+
+/* ========== 熱區 ========== */
+#hotspots { position: absolute; inset: 0; }
+.art-hotspot {
+  position: absolute; z-index: 2;
+  display: flex; align-items: flex-end; justify-content: center;
+  border: 2px dashed rgba(255,236,186,.75);
+  background: rgba(40,23,13,.15);
+  border-radius: 12px; padding: 6px;
+  cursor: pointer;
+  opacity: 0; pointer-events: none;
+  transition: opacity .4s, background .2s, border-color .2s, transform .2s;
+  font: inherit; color: #fff5df;
+}
+.scene-wrap.in-interact .art-hotspot { opacity: 1; pointer-events: auto; animation: hsPulse 2.2s ease-in-out infinite; }
+.art-hotspot.collected { border-color: #7ec8e3; border-style: solid; background: rgba(126,200,227,.14); animation: none !important; }
+.art-hotspot:hover, .art-hotspot:focus-visible { background: rgba(243,202,122,.3); border: 3px solid #ffecb3; transform: scale(1.03); }
+@keyframes hsPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,236,186,0); } 50% { box-shadow: 0 0 0 7px rgba(255,236,186,.22); } }
+.art-hotspot .tag { background: rgba(24,20,17,.92); font-size: clamp(12px, 1.1vw, 16px); line-height: 1.4; padding: 5px 12px; border-radius: 99px; white-space: nowrap; }
+
+.beam { transform-box: view-box; animation: sway 9s ease-in-out infinite alternate; }
+.beam.b1 { transform-origin: 320px 1000px; }
+.beam.b2 { transform-origin: 1120px 1000px; animation-duration: 11s; animation-delay: -4s; }
+@keyframes sway { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
+.dust { animation: drift 14s linear infinite; }
+@keyframes drift { from { transform: translateY(0); opacity: 0; } 20% { opacity: .6; } to { transform: translateY(260px); opacity: 0; } }
+
+/* ========== 畫面內的互動層 ========== */
+#panel { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
+#panel.show { opacity: 1; }
+#panel.show .layer-top, #panel.show .layer-center { pointer-events: auto; }
+.layer-top {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 360px);
+  display: flex; align-items: center; gap: .8em; flex-wrap: wrap; justify-content: center;
+  background: rgba(14,16,21,.85); backdrop-filter: blur(6px);
+  border: 1px solid rgba(244,201,136,.3); border-radius: 16px;
+  padding: .45em .6em .45em 1.2em;
+  font-size: .9em;
+}
+.layer-top .prompt { color: #e9dfcd; }
+.layer-top .prompt strong { color: var(--accent); }
+.layer-center {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(8,9,12,.5) 0%, rgba(8,9,12,.25) 75%);
+  padding: 4.5em 3em 2em; overflow-y: auto;
+}
+.layer-center > .inner { width: min(100%, 760px); margin: auto; }
+
+/* 視覺小說式選項（畫面中央直排） */
+.stack-prompt { text-align: center; color: #e9dfcd; font-size: 1.05em; margin: 0 0 1em; letter-spacing: .08em; }
+.choice-stack { display: flex; flex-direction: column; gap: 14px; animation: rise .5s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.stack-choice {
+  text-align: left; color: inherit; font-size: 1em; line-height: 1.6;
+  background: rgba(22,25,31,.9);
+  border: 1px solid #736048; border-radius: 12px;
+  padding: .9em 1.4em; cursor: pointer;
+  display: grid; grid-template-columns: 1fr auto; gap: .2em 1em; align-items: center;
+  transition: transform .2s, border-color .2s, background .2s, box-shadow .2s;
+}
+.stack-choice:hover { transform: translateX(6px); border-color: var(--accent); background: rgba(44,38,30,.95); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.stack-choice .q { font-size: 1.18em; color: #f6dcb0; font-weight: bold; }
+.stack-choice .d { grid-column: 1; font-size: .86em; color: #cfc6b6; }
+.stack-choice .go { grid-row: 1 / span 2; grid-column: 2; color: var(--accent); opacity: .5; font-size: 1.3em; transition: opacity .2s, transform .2s; }
+.stack-choice:hover .go { opacity: 1; transform: translateX(4px); }
+
+.cta, .ghost {
+  display: inline-flex; align-items: center; gap: .4em;
+  font-size: 1em; font-weight: 600;
+  padding: .6em 1.4em; border-radius: 10px; cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+.cta { background: rgba(244,201,136,.18); border: 1px solid var(--accent); color: var(--accent-glow); }
+.cta:hover { background: rgba(244,201,136,.32); transform: translateY(-2px); }
+.cta.big { font-size: 1.15em; padding: .75em 2.2em; }
+.cta.sm { font-size: .92em; padding: .4em 1em; }
+.ghost { background: rgba(14,16,21,.85); border: 1px solid rgba(255,255,255,.22); color: var(--text-muted); }
+.ghost:hover { border-color: var(--accent); color: var(--accent); }
+.center { text-align: center; }
+.action-links { display: flex; flex-wrap: wrap; gap: .8em; justify-content: center; margin-top: 1.4em; }
+
+.clue-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.cbadge { font-size: .82em; padding: 3px 11px; border-radius: 99px; border: 1px dashed #6b5d4b; color: #a39a8b; background: transparent; cursor: pointer; font-family: inherit; }
+.cbadge.active { border: 1px solid #f4c988; background: rgba(244,201,136,.14); color: #f4c988; }
+
+/* ========== 結局卡片 ========== */
+.end-card {
+  position: relative; max-width: 460px; margin: 0 auto 1em;
+  border-radius: 16px; padding: 1.6em 1.4em 1.4em; text-align: center;
+  animation: flipIn .8s cubic-bezier(.2,.9,.3,1.2);
+  overflow: hidden;
+}
+.end-card.parallel { background: linear-gradient(160deg, #1b2c38, #141c24); border: 1px solid #5d93ab; box-shadow: 0 16px 40px rgba(0,0,0,.5), inset 0 0 40px rgba(126,200,227,.08); }
+.end-card.true { background: linear-gradient(160deg, #4a3826, #2a2119); border: 1px solid #d8a960; box-shadow: 0 16px 50px rgba(0,0,0,.55), 0 0 60px rgba(244,201,136,.18); }
+.end-card::after { content: ""; position: absolute; inset: -50%; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.12) 50%, transparent 60%); animation: shine 3.5s ease-in-out 1s infinite; }
+.end-no { font-size: .74em; letter-spacing: .3em; color: #8fc7dc; }
+.end-card.true .end-no { color: #e9c58c; }
+.end-title { font-size: 1.7em; font-weight: bold; color: #e8f6fc; margin: .2em 0; }
+.end-card.true .end-title { color: #fbe3b8; }
+.end-sub { font-size: .92em; color: #b9cfd9; }
+.end-card.true .end-sub { color: #e7d3b4; }
+.end-left { display: table; margin: -.3em auto 0; color: #d8cfbf; font-size: .82em; background: rgba(14,16,21,.75); padding: 0 .9em; border-radius: 99px; }
+@keyframes flipIn { from { transform: perspective(800px) rotateY(80deg) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes shine { 0% { transform: translateX(-60%); } 60%,100% { transform: translateX(60%); } }
+
+.history-compare { max-width: 640px; margin: 1em auto 0; border: 1px solid rgba(126,200,227,.35); border-radius: 10px; background: rgba(20,30,38,.85); overflow: hidden; }
+.compare-toggle { width: 100%; background: transparent; border: none; color: #9ad8ee; font-size: .92em; font-weight: bold; padding: .8em 1.2em; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+.compare-toggle:hover { background: rgba(126,200,227,.08); }
+.compare-body { display: none; padding: 0 1.2em 1.1em; font-size: .9em; color: #d7e3ea; border-top: 1px dashed rgba(126,200,227,.25); }
+.compare-body.open { display: block; padding-top: .9em; }
+
+.recap-h { text-align: center; color: #f0d2a4; font-size: 1em; letter-spacing: .2em; margin: 1.3em 0 .8em; }
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); position: relative; }
+.timeline::before { content: ""; position: absolute; top: 9px; left: 10%; right: 10%; height: 2px; background: linear-gradient(90deg, #6b5842, #d8a960); }
+.timeline li { position: relative; text-align: center; padding: 0 .4em; font-size: .84em; }
+.timeline li::before { content: ""; display: block; width: 14px; height: 14px; margin: 2px auto .5em; border-radius: 50%; background: #b08a58; border: 2px solid #1b2028; position: relative; }
+.timeline li.gold::before { background: #ffd98f; box-shadow: 0 0 12px rgba(255,217,143,.8); }
+.timeline b { display: block; color: #f6dcb0; }
+.timeline span { color: #d8cfbf; }
+.final-stats { text-align: center; margin-top: 1em; font-size: .9em; color: var(--text-muted); }
+.final-stats strong { color: var(--accent-glow); }
+
+/* ========== 結局：人物卡 + 結局資訊（左右排列，16:9 內放得下） ========== */
+.layer-center.end-wrap { padding: 3.4em 2.6em 1.8em; overflow: hidden; background: radial-gradient(ellipse at center, rgba(8,9,12,.62) 0%, rgba(8,9,12,.4) 80%); }
+.end-layout { display: flex; align-items: center; justify-content: center; gap: clamp(20px, 4cqw, 60px); width: 100%; height: 100%; }
+.char-card {
+  position: relative; flex: none;
+  height: min(82cqh, 660px); aspect-ratio: 2 / 3;
+  border-radius: 18px; overflow: hidden;
+  background: #1a2027; border: 2px solid #6fb3cf;
+  box-shadow: 0 20px 50px rgba(0,0,0,.6), 0 0 0 6px rgba(111,179,207,.12);
+  animation: flipIn .9s cubic-bezier(.2,.9,.3,1.2);
+}
+.char-card.true { border-color: #e3b469; box-shadow: 0 20px 50px rgba(0,0,0,.6), 0 0 0 6px rgba(227,180,105,.18), 0 0 60px rgba(255,217,143,.25); }
+.char-card::after { content: ""; position: absolute; inset: -50%; pointer-events: none; background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.16) 50%, transparent 58%); animation: shine 4s ease-in-out 1.2s infinite; }
+.cc-art { position: absolute; inset: 0; background-size: cover; background-position: center top; }
+.cc-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em; padding-bottom: 30%;
+  background: radial-gradient(circle at 50% 35%, rgba(126,200,227,.25), transparent 60%), linear-gradient(170deg, #22303b, #12171d); }
+.char-card.true .cc-fallback { background: radial-gradient(circle at 50% 35%, rgba(255,217,143,.3), transparent 60%), linear-gradient(170deg, #3b2f22, #17130f); }
+.cc-fallback .ic { font-size: clamp(48px, 12cqh, 96px); filter: drop-shadow(0 6px 16px rgba(0,0,0,.5)); }
+.cc-fallback small { color: #8d98a3; font-size: .72em; letter-spacing: .1em; }
+.cc-tag, .cc-era { position: absolute; top: 12px; z-index: 2; font-size: .72em; padding: 2px 10px; border-radius: 99px; background: rgba(10,14,18,.78); }
+.cc-tag { left: 12px; color: #9ee2fa; border: 1px solid rgba(126,200,227,.6); letter-spacing: .12em; }
+.char-card.true .cc-tag { color: #ffd98f; border-color: rgba(255,217,143,.7); }
+.cc-era { right: 12px; color: #d8cfbf; border: 1px solid rgba(255,255,255,.2); }
+.cc-bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 3.6em 1.1em 1.05em; background: linear-gradient(to top, rgba(9,11,15,.96) 58%, rgba(9,11,15,0)); }
+.cc-name { font-size: clamp(15px, 2.7cqh, 23px); font-weight: bold; color: #eef7fb; line-height: 1.4; margin-bottom: .55em; text-align: center; }
+.char-card.true .cc-name { color: #fde7bd; }
+.cc-stat { display: grid; grid-template-columns: auto 1fr 2.2em; gap: .55em; align-items: center; font-size: clamp(11px, 1.9cqh, 14px); color: #cfc6b6; margin-top: .3em; }
+.cc-stat .bar { height: 7px; background: rgba(255,255,255,.14); border-radius: 99px; overflow: hidden; }
+.cc-stat .bar i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width 1.2s cubic-bezier(.22,1,.36,1) .6s; }
+.cc-stat b { text-align: right; color: #fff3d6; }
+.end-info { flex: 0 1 600px; min-width: 0; max-height: 100%; overflow-y: auto; animation: rise .6s ease .2s both; }
+.end-kicker { font-size: .78em; letter-spacing: .3em; color: #8fc7dc; }
+.end-info.true .end-kicker { color: #e9c58c; }
+.end-big { font-size: clamp(26px, 5.4cqh, 46px); font-weight: bold; color: #e8f6fc; margin: .1em 0 .15em; line-height: 1.3; text-shadow: 0 3px 16px rgba(0,0,0,.6); }
+.end-info.true .end-big { color: #fbe3b8; }
+.end-motto { color: #e7d3b4; margin: 0 0 .6em; }
+.end-info .end-left { margin: .2em 0 0; }
+.end-info .history-compare { margin: 1em 0 0; max-width: none; }
+.end-info .action-links { justify-content: flex-start; margin-top: 1.2em; }
+.end-info .recap-h { text-align: left; margin: .9em 0 .7em; }
+.end-info .timeline { background: rgba(12,14,18,.72); border: 1px solid rgba(244,201,136,.2); border-radius: 12px; padding: .8em .4em .7em; }
+.end-info .timeline::before { top: calc(.8em + 9px); }
+
+/* 資料來源頁（不在場景內） */
+#page { width: min(100%, 900px); margin: 1em auto 3em; }
+.plain-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 2em 2.2em; box-shadow: 0 20px 50px rgba(0,0,0,.55); }
+.plain-card h2 { color: #f0d2a4; margin-top: .2em; line-height: 1.4; }
+.eyebrow { font-size: .74em; letter-spacing: .16em; color: #c59a63; }
+.source-list { list-style: none; padding: 0; margin: 1.2em 0; }
+.source-list li { background: rgba(255,255,255,.03); border: 1px solid rgba(244,201,136,.2); border-radius: 8px; padding: 1em 1.2em; margin-bottom: .9em; }
+.source-url { display: block; font-size: .82em; color: #a4b5c6; word-break: break-all; margin-top: .3em; }
+.notice { border-left: 3px solid #d3ab78; background: rgba(41,45,49,.85); padding: .9em 1.2em; margin: 1.4em 0; font-size: .88em; border-radius: 0 8px 8px 0; }
+blockquote { color: #f6ddba; border-left: 3px solid #ad8555; margin: 1em 0; padding-left: 1.1em; font-style: italic; }
+
+/* ========== 專有名詞 ========== */
+.term { color: #f6d7a0; border-bottom: 1px dotted #c59a63; cursor: pointer; padding: 0 2px; background: rgba(244,201,136,.1); border-radius: 3px; }
+.term.seen { border-bottom-style: solid; }
+#tip { position: fixed; z-index: 500; max-width: 320px; background: #101318; color: #eee8db; border: 1px solid #a88b65; padding: .75em .95em; border-radius: 10px; font-size: .86rem; line-height: 1.6; box-shadow: 0 12px 30px rgba(0,0,0,.75); animation: pop .18s ease; }
+#tip strong { color: var(--accent); display: block; margin-bottom: .2em; }
+#tip small { display: block; margin-top: .5em; color: #8fc7dc; }
+#toast { position: fixed; left: 50%; top: calc(var(--topbar-h) + 70px); transform: translateX(-50%) translateY(-10px); background: rgba(16,19,24,.95); border: 1px solid #a88b65; color: var(--text-main); padding: .55em 1.3em; border-radius: 99px; font-size: .9em; z-index: 600; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; }
+#toast.show { opacity: 1; transform: translateX(-50%); }
+@keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ========== Modal ========== */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(8,10,14,.78); backdrop-filter: blur(5px); z-index: 300; display: none; align-items: center; justify-content: center; padding: 1em; }
+.modal-backdrop.open { display: flex; }
+.modal-box { background: #1b2028; border: 1px solid #786043; border-radius: 14px; max-width: 720px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 1.6em 1.8em; box-shadow: 0 24px 60px rgba(0,0,0,.8); animation: pop .25s ease; }
+.modal-box.narrow { max-width: 540px; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,.1); padding-bottom: .7em; margin-bottom: 1em; gap: 1em; }
+.modal-header h3 { margin: 0; color: #f0d2a4; }
+.clue-kicker { font-size: .8em; color: #8fc7dc; letter-spacing: .1em; }
+.path-q { font-size: 1.4em; color: #f6dcb0; margin: .3em 0 .5em; line-height: 1.5; }
+.path-d { color: #d8cfbf; margin: 0; }
+.map-era-group { border-left: 2px solid #806344; padding-left: 1em; margin-bottom: 1.3em; }
+.map-node-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .5em; }
+.map-pill { font-size: .82em; padding: 5px 11px; border-radius: 6px; border: 1px solid #454b54; background: #232832; color: #8f96a3; font-family: inherit; }
+button.map-pill.unlocked { border-color: #c59a63; color: #f4c988; cursor: pointer; }
+button.map-pill.unlocked:hover { background: rgba(244,201,136,.18); }
+.map-pill.true-end.unlocked { border-color: #7ec8e3; color: #9ee2fa; background: rgba(126,200,227,.12); }
+.gloss-item { border: 1px solid rgba(244,201,136,.2); border-radius: 8px; padding: .7em 1em; margin-bottom: .7em; font-size: .9em; }
+.gloss-item strong { color: var(--accent); }
+.gloss-item.locked { color: #6f6a62; border-style: dashed; }
+
+/* ========== 轉場 ========== */
+@keyframes fadeOut { to { opacity: 0; } }
+@keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+.anim-out { animation: fadeOut .3s ease forwards; }
+.anim-in  { animation: fadeIn .45s ease forwards; }
+
+@media (max-width: 1100px) {
+  .progress { display: none; }
+  .lbl { display: none; }
+  .layer-top { max-width: calc(100% - 40px); top: 54px; }
+  .timeline { grid-template-columns: 1fr; gap: .6em; }
+  .timeline::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body data-era="prologue" class="game">
+
+<header id="topbar">
+  <button id="btn-back" class="nav-btn" onclick="goBack()" disabled title="返回上一頁" aria-label="返回上一頁">← <span class="lbl">上頁</span></button>
+  <ol id="progress" class="progress" aria-label="故事進度"></ol>
+  <div class="hud-stats" title="你的抉擇會影響文學信念與生存警覺">
+    <div class="stat-item" id="si-literary">
+      <span aria-hidden="true">✒</span><span class="lbl">文學信念</span>
+      <div class="stat-bar-bg"><div id="bar-literary" class="stat-bar-fill"></div></div>
+      <span id="val-literary">50</span>
+      <span id="delta-literary" class="stat-delta" style="color:var(--stat-literary)"></span>
+    </div>
+    <div class="stat-item" id="si-survival">
+      <span aria-hidden="true">🛡</span><span class="lbl">生存警覺</span>
+      <div class="stat-bar-bg"><div id="bar-survival" class="stat-bar-fill"></div></div>
+      <span id="val-survival">50</span>
+      <span id="delta-survival" class="stat-delta" style="color:var(--stat-survival)"></span>
+    </div>
+  </div>
+  <div class="menu-wrap">
+    <button id="btn-menu" class="nav-btn" onclick="toggleMenu()" aria-haspopup="true" aria-expanded="false">☰ <span class="lbl">選單</span></button>
+    <div id="menu" class="menu" hidden>
+      <button onclick="menuDo(()=>toggleMapModal(true))">🗺 分支地圖 <em><span id="ending-count">0</span>/7</em></button>
+      <button onclick="menuDo(openGlossary)">📖 史料筆記 <em><span id="term-count">0</span>/7</em></button>
+      <button id="btn-music" onclick="Music.unlock();Music.toggle()">🎵 音樂：開</button>
+      <button id="btn-audio" onclick="toggleMute()">🔊 音效：開</button>
+      <button onclick="menuDo(toggleFullscreen)">⛶ 全螢幕（F 鍵）</button>
+      <button onclick="menuDo(()=>go('P99_資料來源'))">📚 資料來源</button>
+      <button onclick="menuDo(restartStory)">↺ 重新開始</button>
+    </div>
+  </div>
+</header>
+
+<main id="col">
+  <div id="scene-wrap" class="scene-wrap">
+    <div id="scene" class="scene" onclick="onSceneClick(event)">
+      <div id="scene-bg" class="scene-bg">
+        <div id="scene-svg"></div>
+        <div id="hotspots"></div>
+      </div>
+      <div class="scene-tint"></div>
+      <div class="scene-shade"></div>
+      <div id="scene-label" class="scene-label"></div>
+      <div id="scene-extra"></div>
+      <section id="panel"></section>
+      <button id="replay-btn" class="replay-btn" onclick="event.stopPropagation();replayDialog()">↺ 重看這段</button>
+    </div>
+    <div id="dialog" class="dialog" onclick="advance()" aria-live="polite">
+      <div id="dlg-speaker" class="dlg-speaker" hidden></div>
+      <div id="dlg-text" class="dlg-text"></div>
+      <div class="dlg-meta"><span id="dlg-count"></span><button class="dlg-skip" onclick="event.stopPropagation();skipDialog()">跳過 ⏭</button></div>
+      <div class="dlg-next">▼ 點擊繼續</div>
+    </div>
+  </div>
+  <section id="page" hidden></section>
+</main>
+
+<div id="tip" hidden></div>
+<div id="toast"></div>
+
+<!-- 分支地圖 -->
+<div id="map-modal" class="modal-backdrop" onclick="if(event.target===this) toggleMapModal(false)">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="map-title">
+    <div class="modal-header">
+      <h3 id="map-title">🗺 分支地圖與結局圖鑑</h3>
+      <button class="nav-btn" onclick="toggleMapModal(false)">✕ 關閉</button>
+    </div>
+    <p style="font-size:.86em;color:#c2b9a9;margin-top:0;">點擊已解鎖的節點可以直接回到那個時間點，改寫不同的歷史走向（共 7 種結局）。</p>
+    <div id="map-content"></div>
+  </div>
+</div>
+
+<!-- 書房線索 -->
+<div id="clue-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('clue-modal')">
+  <div class="modal-box narrow" role="dialog" aria-modal="true">
+    <div id="clue-content"></div>
+    <div class="center" style="margin-top:1.2em"><button class="cta" onclick="closeModal('clue-modal')">收下這段記憶</button></div>
+  </div>
+</div>
+
+<!-- 1965 物件 → 道路確認 -->
+<div id="path-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('path-modal')">
+  <div class="modal-box narrow" role="dialog" aria-modal="true">
+    <div id="path-content"></div>
+  </div>
+</div>
+
+<!-- 史料筆記 -->
+<div id="gloss-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('gloss-modal')">
+  <div class="modal-box narrow" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <h3>📖 史料筆記</h3>
+      <button class="nav-btn" onclick="closeModal('gloss-modal')">✕ 關閉</button>
+    </div>
+    <div id="gloss-content"></div>
+  </div>
+</div>
+
+<script>
+/* ================= 小工具 ================= */
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function toggleFullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen && document.exitFullscreen();
+}
+
+/* ================= 音效 =================
+   所有選擇一律播放翻頁聲，不用聲音暗示「選對／選錯」 */
+const SFX = { page_flip: new Audio('audio/page_flip.mp3') };
+SFX.page_flip.preload = 'auto';
+SFX.page_flip.volume = 0.6;
+let isMuted = store.get('yst_muted', false);
+function stopAll() { Object.values(SFX).forEach(a => { a.pause(); a.currentTime = 0; }); }
+function playNodeAudio() {
+  if (isMuted) return;
+  stopAll();
+  SFX.page_flip.play().catch(() => {});
+}
+
+/* ================= 背景音樂 =================
+   每個時代一段氛圍音樂，換場景時自動交叉淡入淡出。
+   ‧ 若 audio/ 資料夾內有 bgm_prologue / bgm_1943 / bgm_1951 / bgm_1965 / bgm_parallel / bgm_true
+     （.mp3 / .ogg / .wav / .m4a 皆可），會自動改播該檔案。
+   ‧ 沒有檔案時，用 Web Audio 即時合成（不需要任何音樂檔）。
+   ‧ 瀏覽器規定要使用者先點擊一次才能出聲，所以音樂會在按下「開始故事」後才響起。 */
+const Music = (() => {
+  const TRACKS = {
+    // chords：和弦（MIDI 音高）；scale：點綴旋律音；dur：每個和弦秒數；plink：旋律間隔秒數範圍；drone：低音持續音
+    prologue: { chords: [[53,57,60,64],[50,53,57,64],[46,50,53,57],[48,52,55,62]], scale: [65,67,69,72,74,76],
+                wave: 'triangle', cutoff: 1300, dur: 6.5, plink: [2.5, 5], drone: 41, vol: 1 },      // 溫暖、懷舊
+    '1943':   { chords: [[45,52,57,60],[41,48,53,57],[38,45,50,53],[40,47,52,56]], scale: [69,71,72,76,77],
+                wave: 'sawtooth', cutoff: 650, dur: 5.5, plink: [3.5, 7], drone: 33, vol: .85 },    // 戰時、緊張
+    '1951':   { chords: [[48,55,62,67],[44,51,56,63],[46,53,58,62],[43,50,55,58]], scale: [74,75,79,80,84],
+                wave: 'sine', cutoff: 700, dur: 8, plink: [4.5, 9], drone: 36, vol: 1.1 },         // 冰冷、孤寂
+    '1965':   { chords: [[48,55,60,64],[47,55,59,62],[45,52,57,60],[41,48,53,57]], scale: [72,74,76,79,81,84],
+                wave: 'triangle', cutoff: 1600, dur: 5.5, plink: [1.8, 4], drone: null, vol: 1 },  // 重新出發、希望
+    parallel: { chords: [[40,47,52,55],[36,43,48,52],[45,52,55,60],[47,51,54,59]], scale: [71,72,76,79,83],
+                wave: 'triangle', cutoff: 900, dur: 7, plink: [3, 6], drone: 28, vol: .95 },       // 惆悵、如夢
+    true:     { chords: [[50,57,62,66],[45,52,57,61],[47,54,59,62],[43,50,55,59]], scale: [74,76,78,81,83,86],
+                wave: 'triangle', cutoff: 2000, dur: 4.8, plink: [1.2, 3], drone: 38, vol: 1 }     // 明亮、圓滿
+  };
+  const FILE_EXTS = ['.mp3', '.ogg', '.wav', '.m4a'];
+  const files = {};              // track → 檔案路徑（找不到為 null）
+  let ctx = null, master = null, cur = null, want = 'prologue';
+  let on = store.get('yst_music', true);
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function probeFile(url) {
+    return new Promise(res => {
+      const a = new Audio();
+      const t = setTimeout(() => res(false), 3000);
+      a.oncanplaythrough = () => { clearTimeout(t); res(true); };
+      a.onerror = () => { clearTimeout(t); res(false); };
+      a.preload = 'auto'; a.src = url;
+    });
+  }
+  async function probeAll() {
+    await Promise.all(Object.keys(TRACKS).map(async k => {
+      files[k] = null;
+      for (const e of FILE_EXTS) { if (await probeFile(`audio/bgm_${k}${e}`)) { files[k] = `audio/bgm_${k}${e}`; return; } }
+    }));
+  }
+
+  /* ---- 合成器版本 ---- */
+  function startSynth(name) {
+    const T = TRACKS[name], now = ctx.currentTime;
+    const bus = ctx.createGain(); bus.gain.setValueAtTime(0, now); bus.gain.linearRampToValueAtTime(T.vol, now + 3); bus.connect(master);
+    const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = T.cutoff; filt.Q.value = .4; filt.connect(bus);
+    const dl = ctx.createDelay(2); dl.delayTime.value = .45;
+    const fb = ctx.createGain(); fb.gain.value = .4;
+    const wet = ctx.createGain(); wet.gain.value = .4;
+    dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(bus);
+    const inst = { name, bus, timers: [], oscs: [], alive: true, stop: null };
+
+    if (T.drone) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = mtof(T.drone); g.gain.value = .07;
+      o.connect(g); g.connect(filt); o.start(); inst.oscs.push(o);
+    }
+    let ci = 0;
+    const chordLoop = () => {
+      if (!inst.alive) return;
+      const t = ctx.currentTime, d = T.dur;
+      T.chords[ci++ % T.chords.length].forEach(m => [-7, 7].forEach(det => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = T.wave; o.frequency.value = mtof(m); o.detune.value = det;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(.03, t + d * .35);
+        g.gain.linearRampToValueAtTime(.025, t + d * .85);
+        g.gain.linearRampToValueAtTime(0, t + d * 1.35);
+        o.connect(g); g.connect(filt); o.start(t); o.stop(t + d * 1.4);
+      }));
+      inst.timers.push(setTimeout(chordLoop, d * 1000));
+    };
+    const plinkLoop = () => {
+      if (!inst.alive) return;
+      const t = ctx.currentTime, m = T.scale[Math.floor(Math.random() * T.scale.length)];
+      [[1, 'sine', .07], [2, 'triangle', .015]].forEach(([mul, type, peak]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.value = mtof(m) * mul;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .015);
+        g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
+        o.connect(g); g.connect(bus); g.connect(dl); o.start(t); o.stop(t + 2.5);
+      });
+      inst.timers.push(setTimeout(plinkLoop, (T.plink[0] + Math.random() * (T.plink[1] - T.plink[0])) * 1000));
+    };
+    chordLoop();
+    inst.timers.push(setTimeout(plinkLoop, 1800));
+    inst.stop = () => {
+      inst.alive = false; inst.timers.forEach(clearTimeout);
+      const t = ctx.currentTime;
+      bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(0, t + 2);
+      setTimeout(() => { inst.oscs.forEach(o => { try { o.stop(); } catch (e) {} }); bus.disconnect(); }, 2300);
+    };
+    return inst;
+  }
+
+  /* ---- 音樂檔版本 ---- */
+  function startFile(name, url) {
+    const a = new Audio(url); a.loop = true; a.volume = 0;
+    a.play().catch(() => {});
+    const inst = { name, alive: true };
+    const target = .45;
+    let fade = setInterval(() => { a.volume = Math.min(target, a.volume + .02); if (a.volume >= target) clearInterval(fade); }, 80);
+    inst.stop = () => {
+      inst.alive = false; clearInterval(fade);
+      fade = setInterval(() => { a.volume = Math.max(0, a.volume - .025); if (a.volume <= 0) { clearInterval(fade); a.pause(); } }, 80);
+    };
+    return inst;
+  }
+
+  function apply() {
+    if (!on || !ctx) { if (cur) { cur.stop(); cur = null; } return; }
+    if (cur && cur.name === want) return;
+    if (cur) cur.stop();
+    cur = files[want] ? startFile(want, files[want]) : startSynth(want);
+  }
+  return {
+    probeAll,
+    unlock() {                         // 第一次點擊後才建立音訊環境
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        ctx = new AC(); master = ctx.createGain(); master.gain.value = .5;
+        const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      apply();
+    },
+    set(track) { if (TRACKS[track]) { want = track; apply(); } },
+    toggle() { on = !on; store.set('yst_music', on); apply(); renderMusicBtn(); },
+    get on() { return on; },
+    get current() { return cur ? cur.name : null; },
+    get source() { return cur ? (files[cur.name] || 'synth') : null; }
+  };
+})();
+function renderMusicBtn() { $('btn-music').textContent = Music.on ? '🎵 音樂：開' : '🎵 音樂：關'; }
+function toggleMute() { isMuted = !isMuted; store.set('yst_muted', isMuted); renderMuteBtn(); if (isMuted) stopAll(); }
+function renderMuteBtn() { $('btn-audio').textContent = isMuted ? '🔇 音效：關' : '🔊 音效：開'; }
+
+/* ================= 專有名詞 ================= */
+const TERMS = {
+  '文藝台灣': '1940 年由日籍作家西川滿創辦的文學雜誌，風格偏向耽美、浪漫與異國情調，葉石濤曾於 1943 年任該刊助理編輯。',
+  '皇民奉公運動': '1941 年台灣總督府推行的戰時動員體制，要求台灣人效忠天皇並投入戰爭支援與軍役。',
+  '保密局': '1950 年代戒嚴時期負責情治偵防的軍統系統機構，主導大量政治案件的逮捕與偵訊。',
+  '知匪不報': '戒嚴時期《懲治叛亂條例》常見罪名，即使僅與涉案友人有過往來或借宿，也可能因此入獄。',
+  '新生訓導處': '1951 年設立於綠島的政治犯集中營，關押大量白色恐怖時期的思想犯與知識分子。',
+  '反共懷鄉': '1950 至 1960 年代官方文藝政策主導的書寫方向，強調反共戰鬥與對中國大陸故土的懷念。',
+  '台灣文學史綱': '1987 年出版，台灣第一部由本土作家獨立撰寫、完整呈現台灣文學發展脈絡的文學史。'
+};
+let termsFound = new Set(store.get('yst_terms', []));
+function termify(s) {
+  return s.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_, label, key) =>
+    `<span class="term${termsFound.has(key) ? ' seen' : ''}" tabindex="0" role="button" data-key="${key}">${label}</span>`);
+}
+function showTip(el) {
+  const key = el.dataset.key, tip = $('tip');
+  const isNew = !termsFound.has(key);
+  if (isNew) {
+    termsFound.add(key); store.set('yst_terms', [...termsFound]); updateCounts();
+    document.querySelectorAll(`.term[data-key="${key}"]`).forEach(t => t.classList.add('seen'));
+  }
+  tip.innerHTML = `<strong>${key}</strong>${TERMS[key] || ''}<small>${isNew ? '✓ 已收入史料筆記（' + termsFound.size + '/7）' : '📖 已在史料筆記中'}</small>`;
+  tip.hidden = false;
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const left = Math.min(Math.max(r.left + r.width / 2 - w / 2, 8), innerWidth - w - 8);
+  let top = r.top - h - 10; if (top < 60) top = r.bottom + 10;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+function hideTip() { $('tip').hidden = true; }
+function openGlossary() {
+  $('gloss-content').innerHTML = `<p style="font-size:.86em;color:#c2b9a9;margin-top:0">在故事中點擊有底線的詞彙，就會收進這本筆記。</p>` +
+    Object.keys(TERMS).map(k => termsFound.has(k)
+      ? `<div class="gloss-item"><strong>${k}</strong><br>${TERMS[k]}</div>`
+      : `<div class="gloss-item locked">🔒 尚未在故事中遇到的詞條</div>`).join('');
+  $('gloss-modal').classList.add('open');
+}
+
+/* ================= 場景素材 =================
+   每個場景先找「專屬插圖」（img），找不到就用暫代素材（fallback）。
+   生好圖後，只要用相同檔名放進 images/ 資料夾，就會自動換上，不必改程式。
+   熱區座標 hs 是「相對於圖片」的百分比；換圖後若物件位置不同，改這裡的數字即可。
+*/
+const SVG_AIR = `<svg viewBox="0 0 1500 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+ <linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0f1d"/><stop offset=".62" stop-color="#1d2338"/><stop offset="1" stop-color="#6a3a27"/></linearGradient>
+ <linearGradient id="beamA" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff4d2" stop-opacity=".5"/><stop offset="1" stop-color="#fff4d2" stop-opacity="0"/></linearGradient>
+ <radialGradient id="fireA" cx=".78" cy="1" r=".55"><stop offset="0" stop-color="#ff7a3c" stop-opacity=".5"/><stop offset="1" stop-color="#ff7a3c" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1500" height="1000" fill="url(#skyA)"/>
+<rect width="1500" height="1000" fill="url(#fireA)"/>
+<g fill="#e9e3d0" opacity=".7"><circle cx="120" cy="90" r="1.6"/><circle cx="380" cy="160" r="1.2"/><circle cx="560" cy="70" r="1.8"/><circle cx="900" cy="120" r="1.3"/><circle cx="1180" cy="60" r="1.6"/><circle cx="1360" cy="190" r="1.1"/><circle cx="760" cy="230" r="1"/><circle cx="240" cy="260" r="1.2"/></g>
+<polygon class="beam b1" points="300,1000 340,1000 640,0 470,0" fill="url(#beamA)"/>
+<polygon class="beam b2" points="1100,1000 1140,1000 1010,0 850,0" fill="url(#beamA)"/>
+<g fill="#0b0d14" opacity=".85"><path d="M520 210 l40 6 l-40 6 l8 -6z"/><path d="M610 250 l30 4 l-30 4 l6 -4z"/><path d="M980 180 l36 5 l-36 5 l7 -5z"/></g>
+<path fill="#06080d" d="M0 1000 V860 H70 V815 H140 V850 H200 V780 L215 765 L230 780 V850 H300 V800 H380 V835 H450 V775 H520 V825 H600 V720 H700 V560 H716 V470 L736 430 L750 370 L764 430 L784 470 V560 H800 V720 H900 V790 H970 V745 H1050 V820 H1120 V770 H1200 V830 H1270 V790 H1350 V845 H1420 V805 H1500 V1000 Z"/>
+<g fill="#ffcf7a" opacity=".75"><rect x="90" y="830" width="10" height="12"/><rect x="320" y="815" width="9" height="11"/><rect x="470" y="790" width="10" height="12"/><rect x="740" y="600" width="12" height="16"/><rect x="990" y="760" width="10" height="12"/><rect x="1225" y="845" width="9" height="11"/></g>
+<path fill="#040508" d="M0 1000 V930 L60 900 L120 930 L180 905 L250 935 L330 910 L400 940 L480 915 L560 940 L640 912 L720 938 L800 915 L880 940 L960 910 L1040 938 L1120 914 L1200 940 L1280 912 L1360 936 L1440 915 L1500 930 V1000 Z"/>
+</svg>`;
+
+const SVG_CELL = `<svg viewBox="0 0 1500 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+ <linearGradient id="wallC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3038"/><stop offset="1" stop-color="#161a20"/></linearGradient>
+ <linearGradient id="lightC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4e3ff" stop-opacity=".32"/><stop offset="1" stop-color="#d4e3ff" stop-opacity="0"/></linearGradient>
+ <radialGradient id="vigC" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
+</defs>
+<rect width="1500" height="1000" fill="url(#wallC)"/>
+<rect y="790" width="1500" height="210" fill="#111418"/>
+<rect x="1010" y="150" width="210" height="140" fill="#8fa6c9" opacity=".55"/>
+<g fill="#1a1e24"><rect x="1050" y="150" width="10" height="140"/><rect x="1100" y="150" width="10" height="140"/><rect x="1150" y="150" width="10" height="140"/><rect x="1200" y="150" width="10" height="140"/></g>
+<polygon points="1010,290 1220,290 960,1000 520,1000" fill="url(#lightC)"/>
+<g fill="#cfe0ff" opacity=".5"><circle class="dust" cx="900" cy="420" r="2"/><circle class="dust" cx="980" cy="520" r="1.5" style="animation-delay:-5s"/><circle class="dust" cx="830" cy="600" r="1.8" style="animation-delay:-9s"/></g>
+<g stroke="#5d6570" stroke-width="4" opacity=".6"><line x1="200" y1="330" x2="200" y2="400"/><line x1="220" y1="330" x2="220" y2="400"/><line x1="240" y1="330" x2="240" y2="400"/><line x1="260" y1="330" x2="260" y2="400"/><line x1="185" y1="390" x2="275" y2="340"/><line x1="310" y1="330" x2="310" y2="400"/><line x1="330" y1="330" x2="330" y2="400"/></g>
+<rect x="160" y="820" width="460" height="60" rx="6" fill="#262b31"/>
+<g fill="#050608"><rect x="0" y="80" width="1500" height="22"/><rect x="0" y="900" width="1500" height="22"/>
+<rect x="60" y="0" width="26" height="1000"/><rect x="250" y="0" width="26" height="1000"/><rect x="440" y="0" width="26" height="1000"/><rect x="630" y="0" width="26" height="1000"/><rect x="820" y="0" width="26" height="1000"/><rect x="1010" y="0" width="26" height="1000"/><rect x="1200" y="0" width="26" height="1000"/><rect x="1390" y="0" width="26" height="1000"/></g>
+<rect width="1500" height="1000" fill="url(#vigC)"/>
+</svg>`;
+
+const SCENES = {
+  study: {
+    img: 'images/bookshelf_1951.jpg', ar: 1.5,
+    hs: { envelope: [8, 66, 29, 18], notebook: [39, 67, 19, 23], paper: [61, 62, 34, 30] }
+  },
+  taipei_1943: { img: 'images/scene_1943_taipei.jpg', ar: 16 / 9, fallback: { svg: SVG_AIR, ar: 1.5 } },
+  prison_1951: { img: 'images/scene_1951_prison.jpg', ar: 16 / 9, fallback: { svg: SVG_CELL, ar: 1.5 } },
+  zuoying_1965: {
+    img: 'images/scene_1965_zuoying.jpg', ar: 16 / 9,
+    hs: { A: [6.5, 70.5, 27, 17], B: [37.3, 65.5, 20.5, 25.5], C: [61.8, 65.5, 35.4, 27.5] },   // 依實際生成的圖量測
+    fallback: { img: 'images/bookshelf_1965.jpg', ar: 1.5, tint: '1965',
+                hs: { A: [6, 70, 28, 15], B: [37, 67, 20, 21], C: [62, 64, 37, 27] } }
+  },
+  end_tokyo:    { img: 'images/end_01_tokyo.jpg',        ar: 16 / 9, fallback: { svg: SVG_AIR, ar: 1.5 } },
+  end_jungle:   { img: 'images/end_02_jungle.jpg',       ar: 16 / 9, fallback: { svg: SVG_AIR, ar: 1.5 } },
+  end_store:    { img: 'images/end_03_store.jpg',        ar: 16 / 9, fallback: { img: 'images/bookshelf_1951.jpg', ar: 1.5 } },
+  end_island:   { img: 'images/end_04_green_island.jpg', ar: 16 / 9, fallback: { svg: SVG_CELL, ar: 1.5 } },
+  end_award:    { img: 'images/end_05_award.jpg',        ar: 16 / 9, fallback: { img: 'images/bookshelf_1965.jpg', ar: 1.5 } },
+  end_ivory:    { img: 'images/end_06_ivory_tower.jpg',  ar: 16 / 9, fallback: { img: 'images/bookshelf_1965.jpg', ar: 1.5 } },
+  end_true:     { img: 'images/end_true_sunlight.jpg',   ar: 16 / 9, fallback: { img: 'images/bookshelf_1951.jpg', ar: 1.5 } }
+};
+/* 副檔名自動偵測：程式裡寫 .jpg，但資料夾裡放 .png / .jpeg / .webp 也都讀得到
+   （依序嘗試：寫的副檔名 → .png → .jpg → .jpeg → .webp，大小寫都試） */
+const EXTS = ['.png', '.jpg', '.jpeg', '.webp', '.PNG', '.JPG', '.JPEG', '.WEBP'];
+const imgFound = {};   // 原始路徑 → 實際找到的路徑（找不到為 null）
+function loadOne(url) {
+  return new Promise(res => {
+    const im = new Image();
+    const t = setTimeout(() => res(false), 60000);   // 網路慢時大圖可能下載很久，只在極端情況才放棄
+    im.onload = () => { clearTimeout(t); res(true); };
+    im.onerror = () => { clearTimeout(t); res(false); };
+    im.src = url;
+  });
+}
+const probing = {};
+function probe(src) {
+  if (!src) return Promise.resolve();
+  if (!probing[src]) probing[src] = probeNow(src);
+  return probing[src];
+}
+async function probeNow(src) {
+  if (src in imgFound) return;
+  const base = src.replace(/\.[a-z0-9]+$/i, ''), given = src.slice(base.length);
+  const tries = [given, ...EXTS.filter(e => e !== given)].map(e => base + e);
+  for (const url of tries) { if (await loadOne(url)) { imgFound[src] = url; return; } }
+  imgFound[src] = null;
+}
+function probeAll() {
+  const list = [];
+  Object.values(SCENES).forEach(s => { list.push(s.img); if (s.fallback && s.fallback.img) list.push(s.fallback.img); });
+  Object.values(CHAR).forEach(c => list.push(c.img));
+  return Promise.all([...new Set(list)].map(probe));
+}
+// 回傳實際要用的素材：{ img, svg, ar, hs, primary, tint }
+function resolveScene(key) {
+  const s = SCENES[key];
+  if (s.img && imgFound[s.img]) return { img: imgFound[s.img], ar: s.ar, hs: s.hs || {}, primary: true };
+  const f = s.fallback || {};
+  if (f.img && imgFound[f.img]) return { img: imgFound[f.img], ar: f.ar, hs: f.hs || s.hs || {}, primary: false, tint: f.tint };
+  return { svg: f.svg || '', ar: f.ar || 1.5, hs: f.hs || {}, primary: false, tint: f.tint };
+}
+
+/* ================= 線索資料 ================= */
+const CLUE_DATA = {
+  envelope: {
+    title: '遲來的信｜友人的低語', badge: '謹慎視角', icon: '✉', name: '遲來的信', lit: 0, surv: 15,
+    text: `<blockquote>「最近風聲很緊，有些人被帶走了。你寫的那些故事，先收好。不是所有人都願意聽見真話。」</blockquote>
+           <p>在動盪的年代裡，寫作究竟是保護自己的盾牌，還是引來災禍的火種？</p>`
+  },
+  notebook: {
+    title: '街坊筆記｜底層的聲音', badge: '土地視角', icon: '▤', name: '街坊筆記', lit: 15, surv: 0,
+    text: `<p>本子裡記著市場賣菜的婦人、在工地工作的父親、無法繼續上學的孩子。這些平凡的人，或許永遠不會出現在歷史課本裡。</p>
+           <p>如果連寫故事的人都忘了他們，還有誰會記得這片土地？</p>`
+  },
+  paper: {
+    title: '未完稿紙｜修辭的重量', badge: '表達視角', icon: '▧', name: '未完稿紙', lit: 10, surv: 5,
+    text: `<p>你在紙上反覆修改同一句話：要讓人物直接說出心聲，還是讓他在平凡生活中悄悄保存自己的信念？</p>
+           <p>故事怎麼寫，有時和寫什麼一樣重要。</p>`
+  }
+};
+
+/* 結局人物卡插圖（直式 2:3）。放進 images/ 就會自動顯示；副檔名 png / jpg 皆可 */
+const CHAR = {
+  End_1943_A:    { img: 'images/char_01_tokyo.jpg',      icon: '🖋', era: '1950s · 東京' },
+  End_1943_B:    { img: 'images/char_02_soldier.jpg',    icon: '🌿', era: '1944 · 南洋' },
+  End_1951_A:    { img: 'images/char_03_merchant.jpg',   icon: '🧮', era: '1960 · 府城' },
+  End_1951_B:    { img: 'images/char_04_island.jpg',     icon: '🌊', era: '1954 · 綠島' },
+  End_1965_A:    { img: 'images/char_05_award.jpg',      icon: '🏆', era: '1966 · 文壇' },
+  End_1965_B:    { img: 'images/char_06_aesthete.jpg',   icon: '📖', era: '1970s · 書齋' },
+  End_1965_True: { img: 'images/char_true_lighthouse.jpg', icon: '🕯', era: '1987 · 臺南' }
+};
+
+const ENDING_META = [
+  { id: 'End_1943_A', era: '1943', title: '非正史 01：失落的歸途', isTrue: false },
+  { id: 'End_1943_B', era: '1943', title: '非正史 02：未曾響起的文學', isTrue: false },
+  { id: 'End_1951_A', era: '1951', title: '非正史 03：封印的鋼筆', isTrue: false },
+  { id: 'End_1951_B', era: '1951', title: '非正史 04：折翼的知更鳥', isTrue: false },
+  { id: 'End_1965_A', era: '1965', title: '非正史 05：溫室裡的華麗', isTrue: false },
+  { id: 'End_1965_B', era: '1965', title: '非正史 06：懸浮的文字', isTrue: false },
+  { id: 'End_1965_True', era: '1965', title: '★ 正史結局：台灣文學的永恆燈塔', isTrue: true }
+];
+
+/* ================= 劇本 =================
+   layout：'title' 標題 / 'explore' 書房探索 / 'choices' 畫面中央選項 / 'objects' 點物件選擇 / 'end' 結局
+*/
+const P = {
+  'Start': {
+    scene: 'study', tint: 'title', forceTint: true, step: -1, era: 'prologue', label: '', layout: 'title',
+    extra: () => `<div class="title-overlay">
+      <div class="eyebrow">互動文學 × 歷史記憶</div>
+      <h1>未寫完的那一頁</h1>
+      <p>葉石濤生命經驗啟發的互動視覺小說</p>
+      <button class="cta big" onclick="event.stopPropagation();go('P01_書房線索')">▶ 開始故事</button>
+      <div class="guide-chips">
+        <span>👆 點擊畫面推進故事</span>
+        <span>🔍 點擊<span class="term" style="pointer-events:none">底線詞彙</span>查看史料</span>
+        <span>🗺 選單裡的分支地圖可回溯</span>
+      </div>
+      <p class="fine">本作以葉石濤真實生平為骨幹，部分情節為戲劇化改編。</p>
+    </div>`,
+    lines: []
+  },
+
+  'P01_書房線索': {
+    scene: 'study', tint: 'warm', step: 0, era: 'prologue', label: '臺南 · 舊書房', layout: 'explore',
+    lines: [
+      { t: '台南的夜裡，檯燈昏黃的光暈落在狹小的書房。' },
+      { t: '窗外的巷弄早已安靜下來，桌面上散落著寫了一半的稿紙，墨水早已乾涸。' },
+      { t: '你推了推滑落的眼鏡，視線停留在桌上的三樣舊物——' },
+      { t: '一封遲來的信、一冊記滿街坊故事的筆記本，還有一張寫到一半的稿紙。' }
+    ],
+    hotspots: [
+      { key: 'envelope', id: 'hs-envelope', label: '✉ 遲來的信', act: "inspectClue('envelope')" },
+      { key: 'notebook', id: 'hs-notebook', label: '▤ 街坊筆記', act: "inspectClue('notebook')" },
+      { key: 'paper',    id: 'hs-paper',    label: '▧ 未完稿紙', act: "inspectClue('paper')" }
+    ]
+  },
+
+  'P02_1943抉擇': {
+    scene: 'taipei_1943', tint: 'sepia', step: 1, era: '1943', label: '1943 · 台北《文藝台灣》編輯部', layout: 'choices',
+    lines: [
+      { t: '昭和十八年，1943。十八歲的你，剛從台南州立二中畢業。' },
+      { t: '憑著流利的日文與才華，你受邀進入台北[[《文藝台灣》|文藝台灣]]編輯部，成為日籍作家西川滿的助理編輯。' },
+      { t: '然而，太平洋戰爭的陰影正籠罩全島，空襲警報隨時會響起。' },
+      { who: '編輯部的耳語', cls: 'quote', t: '「你的文字有南國特有的華麗與浪漫，只要跟著我們，未來一定能登上日本中央文壇。」' },
+      { t: '戰火逼近，文學理想在心裡拉扯。你決定——' }
+    ],
+    prompt: '1943 年的十字路口',
+    choices: [
+      { q: '「我要去東京，寫最美的文字。」', desc: '跟隨日籍作家群的腳步，全心投入異國情調與浪漫主義創作，爭取前往日本本土發展。',
+        to: 'End_1943_A', key: 'choice1', val: '前往東京發展', delta: { lit: 10, surv: -10 } },
+      { q: '「放下筆，響應時代的號召。」', desc: '志願響應[[皇民奉公運動|皇民奉公運動]]，投身軍旅前往南洋前線。',
+        to: 'End_1943_B', key: 'choice1', val: '投身南洋軍旅', delta: { lit: -20, surv: -20 } },
+      { q: '「我想回台南。」', desc: '辭去台北的編輯工作，回到台南擔任助教，在戰火中守護家人與這片土地的記憶。',
+        to: 'P03_1951抉擇', key: 'choice1', val: '返回台南故鄉', delta: { lit: 15, surv: 15 } }
+    ]
+  },
+
+  'End_1943_A': {
+    scene: 'end_tokyo', tint: 'parallel', step: 4, era: 'parallel', label: '平行時空 · 東京', layout: 'end',
+    lines: [
+      { t: '你選擇了前往日本本土，追尋純粹的文學夢。' },
+      { t: '戰後，你留在東京以日文寫作，偶爾在懷舊刊物上發表關於「南國台灣」的浪漫隨筆。' },
+      { t: '隨著語言的隔閡與時代的變遷，你再也沒有回到台南。' },
+      { t: '台灣文學史上，少了一位用生命記錄土地苦難的巨擘，只多了一位異鄉的異國情調作家。' }
+    ],
+    end: { no: '01', title: '失落的歸途', sub: '消逝在東京的日文詩人', year: '1944 年', retry: 'P02_1943抉擇', retryLabel: '1943',
+      compare: '在真實歷史中，葉石濤於 1944 年辭去《文藝台灣》職務返回台南，隨後受徵召入伍，在台灣本土服役直到 1945 年終戰，並未赴日發展，因此得以在戰後親身經歷台灣的語言轉換與時代劇變。' }
+  },
+
+  'End_1943_B': {
+    scene: 'end_jungle', tint: 'parallel', step: 4, era: 'parallel', label: '平行時空 · 南洋前線', layout: 'end',
+    lines: [
+      { t: '你放下了筆，穿上了軍裝。' },
+      { t: '1944 年，你被派往菲律賓前線。' },
+      { t: '在無盡的飢餓、瘧疾與砲火中，你隨身攜帶的筆記本，在一次渡河時被泥水沖走。' },
+      { t: '那些原本應該寫成〈林君來的信〉、〈春怨〉的故事，永遠沉睡在南洋的叢林裡。' }
+    ],
+    end: { no: '02', title: '未曾響起的文學', sub: '南洋戰火下的無名士兵', year: '1944–1945 年', retry: 'P02_1943抉擇', retryLabel: '1943',
+      compare: '日治末期確實有許多台灣青年被派往南洋戰場，而葉石濤幸運地留在台灣本島服役，戰後回到台南永福國小任教，保留了創作的生命火種。' }
+  },
+
+  'P03_1951抉擇': {
+    scene: 'prison_1951', tint: 'cold', step: 2, era: '1951', label: '1951 年 9 月 20 日 · 失去自由', layout: 'choices',
+    lines: [
+      { t: '你回到了台南，經歷了終戰，也經歷了從日文切換為中文的語言陣痛。' },
+      { t: '1951 年 9 月，正在永福國小任教的你，突然遭[[保密局|保密局]]逮捕。' },
+      { t: '罪名是[[「知匪不報」|知匪不報]]。' },
+      { t: '狹小的牢房裡，恐懼、飢餓與審訊日夜折磨著你。' },
+      { t: '你被判處有期徒刑五年，後來減刑為三年。' },
+      { t: '在這段暗無天日的日子裡，你的內心做出了決定——' }
+    ],
+    prompt: '鐵窗之內，你會怎麼面對？',
+    choices: [
+      { q: '「活下來就好，我再也不寫了。」', desc: '活下來太難了。你發誓出獄後絕不再碰任何與文學有關的事，轉行經商求溫飽。',
+        to: 'End_1951_A', key: 'choice2', val: '出獄後封筆經商', delta: { lit: -25, surv: 25 } },
+      { q: '「文學無罪，我不認。」', desc: '你拒絕在自白書上妥協，在軍事法庭上與審判官激烈爭辯時代的不公。',
+        to: 'End_1951_B', key: 'choice2', val: '激烈抗辯遭重判', delta: { lit: 20, surv: -30 } },
+      { q: '「撐下去。總有一天，我要把它寫出來。」', desc: '你忍辱負重活了下來，把這一代人的委屈與苦難，一字一句記在心裡。',
+        to: 'P04_1965抉擇', key: 'choice2', val: '撐過牢獄、保存火種', delta: { lit: 15, surv: 15 } }
+    ]
+  },
+
+  'End_1951_A': {
+    scene: 'end_store', tint: 'parallel', step: 4, era: 'parallel', label: '平行時空 · 府城雜貨行', layout: 'end',
+    lines: [
+      { t: '1954 年出獄後，你徹底封筆，在台南開了一家小雜貨行。' },
+      { t: '你每天算著帳本、看著人來人往，過著平靜而安全的生活。' },
+      { t: '每當夜深人靜看到舊書櫃時，你的手總會微微發抖，但你再也沒有寫下一個字。' },
+      { t: '台灣失去了一部《台灣文學史綱》，而府城多了一位沉默寡言的老闆。' }
+    ],
+    end: { no: '03', title: '封印的鋼筆', sub: '安穩卻沉默的府城商賈', year: '1954–1964 年', retry: 'P03_1951抉擇', retryLabel: '1951',
+      compare: '1954 年出獄後，葉石濤確實經歷了長達十餘年的創作低潮與生活困頓（四處代課維生），但他並未放棄閱讀與思考，而是默默將獄中苦難轉化為日後〈紅鞋子〉、〈牆〉等白色恐怖小說的深沉養分。' }
+  },
+
+  'End_1951_B': {
+    scene: 'end_island', tint: 'parallel', step: 4, era: 'parallel', label: '平行時空 · 綠島', layout: 'end',
+    lines: [
+      { t: '你的不妥協激怒了當局，原本五年的刑期被改判為無期徒刑。' },
+      { t: '你被押送至綠島[[新生訓導處|新生訓導處]]。' },
+      { t: '在漫長的苦役與病痛中，你的身體日漸衰弱，最終在某個颱風夜裡閉上了眼睛。' },
+      { t: '你的名字成了一串冰冷的檔案編號，直到數十年後，才被後人從解密文件中翻出。' }
+    ],
+    end: { no: '04', title: '折翼的知更鳥', sub: '火燒島海風吹散的孤魂', year: '1951–1954 年', retry: 'P03_1951抉擇', retryLabel: '1951',
+      compare: '葉石濤當年因「知匪不報」罪名被判刑五年，後獲減刑為三年，先後關押於台南、台北軍法處與新店軍人監獄，於 1954 年 9 月刑滿出獄，未送往綠島。' }
+  },
+
+  'P04_1965抉擇': {
+    scene: 'zuoying_1965', tint: '1965', step: 3, era: '1965', label: '1965 · 高雄左營租屋處', layout: 'objects',
+    lines: [
+      { t: '出獄後的十年間，你失去了教職，帶著妻兒四處流浪代課，生活貧病交加。' },
+      { t: '直到 1965 年，四十歲的你，終於在高雄左營安頓下來。' },
+      { t: '你重新買了一疊中文稿紙，準備重返文壇。' },
+      { t: '當時文壇盛行[[「反共懷鄉」|反共懷鄉]]與西方現代主義。' },
+      { t: '桌上的三樣東西，各自指向一條路——' }
+    ],
+    prompt: '<strong>點擊桌上的物件</strong>，決定你重返文壇的道路',
+    hotspots: [
+      { key: 'A', label: '✉ 約稿信',     act: "openPath('A')" },
+      { key: 'B', label: '▤ 翻譯小說',   act: "openPath('B')" },
+      { key: 'C', label: '✒ 稿紙與鋼筆', act: "openPath('C')" }
+    ],
+    choices: [
+      { id: 'A', obj: '一封官方文藝刊物的約稿信', q: '「寫他們想看的，先讓家人吃飽。」', desc: '撰寫符合當時政治氛圍的反共懷鄉散文，換取穩定的稿費與文壇地位，改善家計。',
+        to: 'End_1965_A', key: 'choice3', val: '迎合反共懷鄉潮流', delta: { lit: -15, surv: 20 } },
+      { id: 'B', obj: '一本翻譯的西方現代小說', q: '「寫自己的內心，離土地遠一點。」', desc: '效法西方存在主義，書寫抽離台灣歷史與土地背景的內心獨白，避免觸碰敏感議題。',
+        to: 'End_1965_B', key: 'choice3', val: '轉向純粹現代主義', delta: { lit: 5, surv: 10 } },
+      { id: 'C', obj: '一疊空白的中文稿紙與鋼筆', q: '「寫這片土地上的人。」', desc: '發表〈台灣的鄉土文學〉，主張文學應該反映台灣人的歷史與現實。',
+        to: 'End_1965_True', key: 'choice3', val: '發表〈台灣的鄉土文學〉', delta: { lit: 20, surv: 10 } }
+    ]
+  },
+
+  'End_1965_A': {
+    scene: 'end_award', tint: 'parallel', step: 4, era: 'parallel', label: '平行時空 · 文藝獎章', layout: 'end',
+    lines: [
+      { t: '你的文筆洗鍊，很快就獲得了主流報刊的青睞，稿費源源不絕。' },
+      { t: '你拿了幾座文藝獎章，家裡的經濟狀況大幅改善。' },
+      { t: '但每當有人問起日治時期的台灣作家與二二八的傷痕時，你總是微笑著轉移話題。' },
+      { t: '你獲得了安逸，卻失去了與這片土地最深的連結。' }
+    ],
+    end: { no: '05', title: '溫室裡的華麗', sub: '文壇寵兒與失根的筆', year: '1965 年', retry: 'P04_1965抉擇', retryLabel: '1965',
+      compare: '1965 年葉石濤在高雄左營任教時，家計依然清苦，但他選擇在《文星》雜誌發表〈台灣的鄉土文學〉，明確提出文學必須植根於台灣土地與民眾苦難，拒絕迎合當時的官方文藝口號。' }
+  },
+
+  'End_1965_B': {
+    scene: 'end_ivory', tint: 'parallel', step: 4, era: 'parallel', label: '平行時空 · 象牙塔', layout: 'end',
+    lines: [
+      { t: '你成了一位風格前衛的現代主義小說家，作品充滿疏離感，深受學院派評論家推崇。' },
+      { t: '然而在你的筆下，看不見台南的紅磚巷弄，也聽不見底層小人物的嘆息。' },
+      { t: '台灣文學史少了一位系統性的整理者。' },
+      { t: '後世的年輕人，依然不知道台灣曾經有過自己的文學傳統。' }
+    ],
+    end: { no: '06', title: '懸浮的文字', sub: '象牙塔裡的孤獨美學家', year: '1965–1987 年', retry: 'P04_1965抉擇', retryLabel: '1965',
+      compare: '葉石濤雖熟稔西方現代主義與世界文學，但他認為台灣文學不能脫離歷史現場。1987 年他出版《台灣文學史綱》，系統性地串聯起明鄭、清領、日治到戰後的台灣文學脈絡。' }
+  },
+
+  'End_1965_True': {
+    scene: 'end_true', tint: 'dawn', step: 4, era: 'true', label: '臺南 · 書房', layout: 'true',
+    lines: [
+      { cls: 'memory', t: '「作家是時代的良心，他必須站在被壓迫者、弱小者的一邊，為他們發出不平之鳴。」' },
+      { t: '1965 年 11 月，你在《文星》雜誌發表了〈台灣的鄉土文學〉，為戰後台灣文學點亮了一盞明燈。' },
+      { t: '此後數十年間，你寫下了〈葫蘆巷春夢〉、〈羅桑榮和四個女人〉等經典小說。' },
+      { t: '1987 年，你獨力完成巨著[[《台灣文學史綱》|台灣文學史綱]]，打破了「台灣沒有自己文學史」的偏見。' },
+      { t: '陽光再次回到台南的書房裡。' },
+      { t: '你看著桌上那張原本以為「未寫完」的稿紙——' },
+      { t: '其實，你已經用一生的堅持、苦難與熱愛，為台灣寫下了最完整、最動人的一頁。' }
+    ]
+  },
+
+  'P99_資料來源': { noScene: true, step: -1, era: 'prologue', lines: [] }
+};
+
+/* ================= 狀態 ================= */
+const freshState = () => ({ clue: '', cluesFound: [], choice1: '', choice2: '', choice3: '', lit: 50, surv: 50 });
+let st = freshState();
+let unlockedNodes = new Set(store.get('yst_unlocked_nodes', ['Start']));
+let unlockedEndings = new Set(store.get('yst_unlocked_endings', []));
+let historyStack = [];
+let isTransitioning = false;
+let curName = 'Start';
+let phase = 'interact';
+const dlg = { lines: [], i: 0, typing: false, timer: null, finish: null };
+
+function saveProgress(name) {
+  unlockedNodes.add(name);
+  if (name.startsWith('End_')) unlockedEndings.add(name);
+  store.set('yst_unlocked_nodes', [...unlockedNodes]);
+  store.set('yst_unlocked_endings', [...unlockedEndings]);
+  updateCounts();
+}
+function updateCounts() { $('ending-count').textContent = unlockedEndings.size; $('term-count').textContent = termsFound.size; }
+const clampStat = v => Math.max(0, Math.min(100, v));
+function updateStatsUI(dL = 0, dS = 0) {
+  $('bar-literary').style.width = st.lit + '%'; $('val-literary').textContent = st.lit;
+  $('bar-survival').style.width = st.surv + '%'; $('val-survival').textContent = st.surv;
+  showDelta('delta-literary', 'si-literary', dL);
+  showDelta('delta-survival', 'si-survival', dS);
+}
+function showDelta(elId, itemId, d) {
+  const el = $(elId); if (!el || !d) return;
+  el.textContent = (d > 0 ? '+' : '') + d;
+  el.classList.add('show'); $(itemId).classList.add('flash');
+  setTimeout(() => { el.classList.remove('show'); $(itemId).classList.remove('flash'); }, 1600);
+}
+
+/* ================= 渲染 ================= */
+const STEPS = ['序幕', '1943', '1951', '1965', '結局'];
+function renderProgress(p) {
+  const el = $('progress');
+  if (p.step < 0) { el.innerHTML = ''; return; }
+  el.innerHTML = STEPS.map((s, i) => {
+    let cls = i < p.step ? 'done' : (i === p.step ? 'current' : '');
+    if (i === p.step && p.era === 'parallel') cls += ' parallel';
+    if (i === p.step && p.era === 'true') cls += ' true';
+    const label = (i === 4 && p.era === 'parallel') ? '平行時空' : (i === 4 && p.era === 'true') ? '正史' : s;
+    return (i ? `<span class="bar ${i <= p.step ? 'done' : ''}"></span>` : '') + `<li class="${cls}">${label}</li>`;
+  }).join('');
+}
+
+// 設定場景背景、色調與熱區（圖片載入完成後會再呼叫一次）
+function applyScene(p) {
+  const sc = resolveScene(p.scene);
+  const bg = $('scene-bg');
+  bg.style.setProperty('--ar', sc.ar);
+  bg.style.setProperty('--fy', sc.fy != null ? sc.fy : .8);
+  bg.style.backgroundImage = sc.img ? `url("${sc.img}")` : 'none';
+  $('scene-svg').innerHTML = sc.img ? '' : (sc.svg || '');
+  const tint = p.forceTint ? p.tint : (sc.primary ? 'none' : (sc.tint || p.tint));
+  $('scene').className = 'scene tint-' + tint;
+  $('scene-label').textContent = p.label || '';
+  $('scene-label').hidden = !p.label;
+  $('scene-extra').innerHTML = (p.extra ? p.extra() : '') + (p.era === 'parallel' ? '<div class="parallel-stamp">平行時空</div>' : '') + (p.era === 'true' ? '<div class="parallel-stamp true-stamp">正史</div>' : '');
+  $('hotspots').innerHTML = (p.hotspots || []).map(h => {
+    const r = sc.hs[h.key]; if (!r) return '';
+    const done = p.layout === 'explore' && st.cluesFound.includes(h.key) ? ' collected' : '';
+    return `<button ${h.id ? `id="${h.id}"` : ''} class="art-hotspot${done}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"
+              onclick="event.stopPropagation();${h.act}"><span class="tag">${h.label}</span></button>`;
+  }).join('');
+}
+// 這個場景的圖還沒確認時，先用暫代素材，等圖載好再換上
+function watchScene(name, p) {
+  const s = SCENES[p.scene]; if (!s) return;
+  const pend = [s.img, s.fallback && s.fallback.img].filter(x => x && !(x in imgFound));
+  if (!pend.length) return;
+  Promise.all(pend.map(probe)).then(() => { if (curName === name) applyScene(p); });
+}
+
+function renderPassage(name, skipDialog) {
+  const p = P[name]; if (!p) return;
+  curName = name;
+  document.body.dataset.era = p.era;
+  if (!p.noScene) Music.set(p.era);
+  document.body.classList.toggle('game', !p.noScene);
+  renderProgress(p);
+  saveProgress(name);
+
+  $('scene-wrap').hidden = !!p.noScene;
+  $('page').hidden = !p.noScene;
+  if (p.noScene) { $('page').innerHTML = sourcesHTML(); phase = 'interact'; return; }
+
+  applyScene(p);
+  watchScene(name, p);
+  $('replay-btn').classList.toggle('has-lines', p.lines.length > 0);
+
+  $('panel').innerHTML = buildPanel(p);
+  $('panel').classList.remove('show');
+
+  dlg.lines = p.lines || [];
+  if (dlg.lines.length && !skipDialog) startDialog();
+  else enterInteract();
+}
+
+// 結局人物卡：數值是玩家一路走到這個結局時的最終狀態
+function charCard(kind, tag, name) {
+  const c = CHAR[curName] || {}, src = c.img && (c.img in imgFound ? imgFound[c.img] : c.img);
+  const art = src ? `<div class="cc-art" style="background-image:url('${src}')"></div>`
+                  : `<div class="cc-fallback"><span class="ic">${c.icon || '✒'}</span><small>人物插圖待放入</small></div>`;
+  const stat = (icon, label, v, color) => `<div class="cc-stat"><span>${icon} ${label}</span><span class="bar"><i data-w="${v}" style="background:${color}"></i></span><b>${v}</b></div>`;
+  return `<div class="char-card ${kind}">
+    ${art}
+    <span class="cc-tag">${tag}</span><span class="cc-era">${c.era || ''}</span>
+    <div class="cc-bottom">
+      <div class="cc-name">${name}</div>
+      ${stat('✒', '文學信念', st.lit, 'var(--stat-literary)')}
+      ${stat('🛡', '生存警覺', st.surv, 'var(--stat-survival)')}
+    </div>
+  </div>`;
+}
+
+function buildPanel(p) {
+  switch (p.layout) {
+    case 'explore':
+      return `<div class="layer-top">
+        <span class="prompt"><strong>點擊桌上的物件</strong>，讀讀它們的記憶</span>
+        <span class="clue-badges">${Object.keys(CLUE_DATA).map(clueBadge).join('')}</span>
+        <button class="cta sm" onclick="go('P02_1943抉擇')">走進 1943 年 →</button>
+      </div>`;
+    case 'objects':
+      return `<div class="layer-top"><span class="prompt">${p.prompt}</span></div>`;
+    case 'choices': {
+      const list = shuffle(p.choices.map((c, i) => ({ ...c, i })));
+      return `<div class="layer-center"><div class="inner">
+        <p class="stack-prompt">${p.prompt}</p>
+        <div class="choice-stack">${list.map(c => `
+          <button class="stack-choice" onclick="pick(${c.i})">
+            <span class="q">${c.q}</span><span class="go">→</span>
+            <span class="d">${termify(c.desc)}</span>
+          </button>`).join('')}</div>
+      </div></div>`;
+    }
+    case 'end': {
+      const e = p.end, left = 7 - unlockedEndings.size;
+      return `<div class="layer-center end-wrap"><div class="end-layout">
+        ${charCard('parallel', 'PARALLEL · ' + e.no, e.sub)}
+        <div class="end-info">
+          <div class="end-kicker">平行時空結局 · ${e.no}</div>
+          <div class="end-big">${e.title}</div>
+          <p class="end-left">${left > 0 ? `還有 ${left} 個結局等你發現` : '你已經收集了全部結局！'}</p>
+          <div class="history-compare">
+            <button class="compare-toggle" onclick="toggleCompare(this)" aria-expanded="false"><span>🔍 真實歷史是怎麼發生的？（${e.year}）</span><span>▼</span></button>
+            <div class="compare-body">${e.compare}</div>
+          </div>
+          <div class="action-links">
+            <button class="cta" onclick="go('${e.retry}', null, null, 'backward')">↺ 回到 ${e.retryLabel} 年，重新選擇</button>
+            <button class="ghost" onclick="toggleMapModal(true)">🗺 分支地圖</button>
+          </div>
+        </div>
+      </div></div>`;
+    }
+    case 'true':
+      return `<div class="layer-center end-wrap"><div class="end-layout">
+        ${charCard('true', '正史 · TRUE', '台灣文學的永恆燈塔')}
+        <div class="end-info true">
+          <div class="end-kicker">正史結局</div>
+          <div class="end-big">沒有土地，哪有文學</div>
+          <h3 class="recap-h">你走過的路</h3>
+          <ol class="timeline">
+            <li><b>書房</b><span>${st.clue || '未特別檢視'}</span></li>
+            <li><b>1943</b><span>${st.choice1 || '—'}</span></li>
+            <li><b>1951</b><span>${st.choice2 || '—'}</span></li>
+            <li><b>1965</b><span>${st.choice3 || '—'}</span></li>
+            <li class="gold"><b>1987</b><span>《台灣文學史綱》出版</span></li>
+          </ol>
+          <div class="action-links">
+            <button class="cta" onclick="restartStory()">🔄 重新體驗故事</button>
+            <button class="ghost" onclick="toggleMapModal(true)">🗺 看看其他結局（${unlockedEndings.size}/7）</button>
+            <button class="ghost" onclick="go('P99_資料來源')">📚 資料來源</button>
+          </div>
+        </div>
+      </div></div>`;
+    default:
+      return '';
+  }
+}
+
+function sourcesHTML() {
+  return `<div class="plain-card">
+    <div class="eyebrow">References & Archives · 史料與素材出處</div>
+    <h2>參考文獻與資料來源</h2>
+    <p>本互動文學作品之歷史年表、時代背景與葉石濤先生生平事蹟，主要參考以下官方館藏與研究資料庫；音效素材取自免版稅音效庫：</p>
+    <ul class="source-list">
+      <li><strong>1. 國立臺灣文學館｜葉石濤數位主題館（葉石濤年表與作品導讀）</strong>
+        <a class="source-url" href="https://cws.nmtl.gov.tw/home/zh-tw/chronology/564723" target="_blank" rel="noopener noreferrer">https://cws.nmtl.gov.tw/home/zh-tw/chronology/564723</a></li>
+      <li><strong>2. 臺南市政府文化局｜葉石濤文學紀念館（生平大事記與府城文學地景）</strong>
+        <a class="source-url" href="https://culture.tainan.gov.tw/theme/tacha/index?Parser=99,47,313,297" target="_blank" rel="noopener noreferrer">https://culture.tainan.gov.tw/theme/tacha/index?Parser=99,47,313,297</a></li>
+      <li><strong>3. 國立臺灣文學館｜臺灣現當代作家研究資料彙編：葉石濤</strong>
+        <a class="source-url" href="https://www.nmtl.gov.tw/" target="_blank" rel="noopener noreferrer">https://www.nmtl.gov.tw/</a></li>
+      <li><strong>4. 國家人權記憶庫｜白色恐怖受難者檔案：葉石濤（1951年案情史料）</strong>
+        <a class="source-url" href="https://memory.nhrm.gov.tw/" target="_blank" rel="noopener noreferrer">https://memory.nhrm.gov.tw/</a></li>
+      <li><strong>5. 文化部｜臺灣大百科全書：葉石濤與《台灣文學史綱》詞條</strong>
+        <a class="source-url" href="https://nrch.culture.tw/" target="_blank" rel="noopener noreferrer">https://nrch.culture.tw/</a></li>
+      <li><strong>6. Pixabay｜免版稅音效素材庫（Sound Effects）</strong>
+        <a class="source-url" href="https://pixabay.com/" target="_blank" rel="noopener noreferrer">https://pixabay.com/</a></li>
+    </ul>
+    <div class="notice"><strong>學術倫理與改編聲明：</strong>本作品為教學與互動體驗設計，部分對話、書房物件線索與平行時空結局為戲劇化改編；真實歷史請以上述國家級文學館與人權檔案館之史料為準。</div>
+    <div class="action-links">
+      <button class="ghost" onclick="goBack()">← 返回上一頁</button>
+      <button class="cta" onclick="restartStory()">🔄 回到故事起點</button>
+    </div>
+  </div>`;
+}
+
+/* ================= 對話框 ================= */
+function startDialog() {
+  phase = 'dialog';
+  $('scene-wrap').classList.remove('in-interact');
+  $('panel').classList.remove('show');
+  dlg.i = 0;
+  showLine(0);
+}
+function showLine(i) {
+  const L = dlg.lines[i], sp = $('dlg-speaker'), tx = $('dlg-text');
+  sp.textContent = L.who || ''; sp.hidden = !L.who;
+  tx.className = 'dlg-text' + (L.cls ? ' ' + L.cls : '');
+  $('dlg-count').textContent = `${i + 1} / ${dlg.lines.length}`;
+  $('dialog').classList.remove('done');
+  typeInto(tx, termify(L.t));
+}
+function typeInto(el, html) {
+  clearInterval(dlg.timer);
+  el.innerHTML = html;
+  const done = () => { dlg.typing = false; $('dialog').classList.add('done'); };
+  if (REDUCED) { done(); return; }
+  const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) nodes.push([w.currentNode, w.currentNode.nodeValue]);
+  nodes.forEach(n => { n[0].nodeValue = ''; });
+  let ni = 0, ci = 0;
+  dlg.typing = true;
+  dlg.finish = () => { clearInterval(dlg.timer); nodes.forEach(n => { n[0].nodeValue = n[1]; }); done(); };
+  dlg.timer = setInterval(() => {
+    if (ni >= nodes.length) { dlg.finish(); return; }
+    const [node, full] = nodes[ni];
+    ci++; node.nodeValue = full.slice(0, ci);
+    if (ci >= full.length) { ni++; ci = 0; }
+  }, 38);
+}
+function advance() {
+  if (phase !== 'dialog') return;
+  if (dlg.typing) { dlg.finish(); return; }
+  if (dlg.i < dlg.lines.length - 1) { dlg.i++; showLine(dlg.i); }
+  else enterInteract();
+}
+function skipDialog() { if (dlg.typing) dlg.finish(); enterInteract(); }
+function replayDialog() { if (dlg.lines.length) startDialog(); }
+function enterInteract() {
+  clearInterval(dlg.timer); dlg.typing = false;
+  phase = 'interact';
+  $('scene-wrap').classList.add('in-interact');
+  $('panel').classList.add('show');
+  requestAnimationFrame(() => document.querySelectorAll('.cc-stat .bar i').forEach(i => { i.style.width = i.dataset.w + '%'; }));
+}
+function onSceneClick() { if (phase === 'dialog') advance(); }
+
+/* ================= 選擇 ================= */
+function pick(i) {
+  closeModal('path-modal');
+  const c = P[curName].choices[i];
+  go(c.to, [[c.key, c.val]], c.delta);
+}
+// 1965：點物件後才出現這條路的文字，再由玩家確認
+function openPath(id) {
+  const list = P[curName].choices, i = list.findIndex(c => c.id === id), c = list[i];
+  $('path-content').innerHTML = `
+    <div class="clue-kicker">你拿起了 ${c.obj}</div>
+    <div class="path-q">${c.q}</div>
+    <p class="path-d">${termify(c.desc)}</p>
+    <div class="action-links">
+      <button class="ghost" onclick="closeModal('path-modal')">再想想</button>
+      <button class="cta" onclick="pick(${i})">✒ 就走這條路</button>
+    </div>`;
+  $('path-modal').classList.add('open');
+}
+
+/* ================= 書房線索 ================= */
+function clueBadge(k) {
+  const c = CLUE_DATA[k], on = st.cluesFound.includes(k);
+  return `<button id="badge-${k}" class="cbadge${on ? ' active' : ''}" onclick="inspectClue('${k}')">${on ? '✓ ' + c.badge : c.icon + ' ' + c.name}</button>`;
+}
+function inspectClue(key) {
+  const item = CLUE_DATA[key]; if (!item) return;
+  const first = !st.cluesFound.includes(key);
+  if (first) {
+    st.cluesFound.push(key);
+    st.lit = clampStat(st.lit + item.lit);
+    st.surv = clampStat(st.surv + item.surv);
+    updateStatsUI(item.lit, item.surv);
+    st.clue = st.cluesFound.map(k => CLUE_DATA[k].badge).join('、');
+  }
+  const gains = [item.lit ? `文學信念 +${item.lit}` : '', item.surv ? `生存警覺 +${item.surv}` : ''].filter(Boolean).join('、');
+  $('clue-content').innerHTML = `
+    <div class="clue-kicker">${first ? '獲得【' + item.badge + '】　' + gains : '已檢視過的記憶'}</div>
+    <h3 style="color:#f0d2a4;margin:.2em 0 .6em">${item.icon} ${item.title}</h3>${item.text}`;
+  $('clue-modal').classList.add('open');
+  const b = $('badge-' + key); if (b) b.outerHTML = clueBadge(key);
+  const hs = $('hs-' + key); if (hs) hs.classList.add('collected');
+  if (first && st.cluesFound.length === 3) setTimeout(() => toast('✨ 全視角洞察：你讀完了書房裡所有的舊物'), 400);
+}
+
+/* ================= Modal / 選單 ================= */
+function closeModal(id) { $(id).classList.remove('open'); }
+function toggleCompare(btn) {
+  const body = btn.nextElementSibling, open = body.classList.toggle('open');
+  btn.setAttribute('aria-expanded', open);
+  btn.querySelector('span:last-child').textContent = open ? '▲' : '▼';
+}
+function toggleMenu(force) {
+  const m = $('menu'), open = force !== undefined ? force : m.hidden;
+  m.hidden = !open; $('btn-menu').setAttribute('aria-expanded', open);
+}
+function menuDo(fn) { toggleMenu(false); fn(); }
+function toggleMapModal(open) {
+  if (open) { renderBranchMap(); $('map-modal').classList.add('open'); }
+  else $('map-modal').classList.remove('open');
+}
+function renderBranchMap() {
+  const eras = [
+    { label: '序幕 & 第一幕｜1943 年 · 皇民化與戰火', cps: [['P01_書房線索', '序幕：台南舊書房'], ['P02_1943抉擇', '1943 十字路口']], era: '1943' },
+    { label: '第二幕｜1951 年 · 白色恐怖', cps: [['P03_1951抉擇', '1951 鐵窗與沉默']], era: '1951' },
+    { label: '第三幕｜1965 年 · 重新執筆', cps: [['P04_1965抉擇', '1965 左營重新出發']], era: '1965' }
+  ];
+  $('map-content').innerHTML = eras.map(g => {
+    const cp = g.cps.map(([id, t]) => unlockedNodes.has(id)
+      ? `<button class="map-pill unlocked" onclick="jumpTo('${id}')">↺ 回到：${t}</button>`
+      : `<span class="map-pill">🔒 ${t}</span>`).join('');
+    const ends = ENDING_META.filter(e => e.era === g.era).map(e => unlockedEndings.has(e.id)
+      ? `<button class="map-pill ${e.isTrue ? 'true-end' : ''} unlocked" onclick="jumpTo('${e.id}')">✓ ${e.title}</button>`
+      : `<span class="map-pill">？ 未解鎖結局</span>`).join('');
+    return `<div class="map-era-group"><strong style="color:#f0d2a4;font-size:.95em">${g.label}</strong>
+      <div class="map-node-row">${cp}</div><div class="map-node-row">${ends}</div></div>`;
+  }).join('');
+}
+function jumpTo(id) { toggleMapModal(false); go(id, null, null, 'backward'); }
+
+/* ================= 導覽 ================= */
+function updateNavButtons() { $('btn-back').disabled = historyStack.length <= 1; }
+function transitionTo(name, direction = 'forward', isInitial = false) {
+  const col = $('col'), skip = direction === 'backward';
+  if (isInitial) { renderPassage(name, skip); updateNavButtons(); updateStatsUI(); return; }
+  isTransitioning = true;
+  hideTip();
+  col.classList.remove('anim-out', 'anim-in'); void col.offsetWidth;
+  col.classList.add('anim-out');
+  setTimeout(() => {
+    playNodeAudio();
+    renderPassage(name, skip);
+    window.scrollTo(0, 0);
+    col.classList.remove('anim-out'); void col.offsetWidth; col.classList.add('anim-in');
+    updateNavButtons();
+    setTimeout(() => { col.classList.remove('anim-in'); isTransitioning = false; }, 450);
+  }, REDUCED ? 0 : 300);
+}
+function go(name, changes, statDelta = null, direction = 'forward') {
+  if (isTransitioning) return;
+  if (changes) for (const [k, v] of changes) st[k] = v;
+  let dL = 0, dS = 0;
+  if (statDelta) {
+    dL = statDelta.lit || 0; dS = statDelta.surv || 0;
+    st.lit = clampStat(st.lit + dL); st.surv = clampStat(st.surv + dS);
+  }
+  updateStatsUI(dL, dS);
+  if (name === 'Start') {
+    st = freshState();
+    historyStack = [{ name: 'Start', state: JSON.parse(JSON.stringify(st)) }];
+    updateStatsUI();
+    transitionTo('Start', 'backward');
+    return;
+  }
+  // 回到之前走過的節點（重新選擇／分支地圖）：還原當時數值，避免重複累加
+  if (direction === 'backward' && !changes && !statDelta) {
+    let idx = -1;
+    for (let k = historyStack.length - 1; k >= 0; k--) if (historyStack[k].name === name) { idx = k; break; }
+    if (idx >= 0) {
+      historyStack = historyStack.slice(0, idx + 1);
+      st = JSON.parse(JSON.stringify(historyStack[idx].state));
+      updateStatsUI();
+      transitionTo(name, direction);
+      return;
+    }
+  }
+  historyStack.push({ name, state: JSON.parse(JSON.stringify(st)) });
+  transitionTo(name, direction);
+}
+function goBack() {
+  if (isTransitioning || historyStack.length <= 1) return;
+  historyStack.pop();
+  const prev = historyStack[historyStack.length - 1];
+  st = JSON.parse(JSON.stringify(prev.state));
+  updateStatsUI();
+  transitionTo(prev.name, 'backward');
+}
+function restartStory() {
+  if (isTransitioning) return;
+  toggleMapModal(false);
+  if (historyStack.length === 1 && historyStack[0].name === 'Start') return;
+  go('Start', null, null, 'backward');
+}
+
+/* ================= 全域事件 ================= */
+document.addEventListener('pointerdown', () => Music.unlock(), { capture: true, once: false });
+document.addEventListener('keydown', () => Music.unlock(), { capture: true });
+document.addEventListener('click', e => {
+  const t = e.target.closest('.term');
+  if (t && t.dataset.key) { e.stopPropagation(); e.preventDefault(); showTip(t); return; }
+  if (!e.target.closest('#tip')) hideTip();
+  if (!e.target.closest('.menu-wrap')) toggleMenu(false);
+}, true);
+
+document.addEventListener('keydown', e => {
+  const openModal = document.querySelector('.modal-backdrop.open');
+  if (e.key === 'Escape') { hideTip(); toggleMenu(false); if (openModal) openModal.classList.remove('open'); return; }
+  const t = e.target;
+  if ((e.key === 'Enter' || e.key === ' ') && t.classList && t.classList.contains('term')) { e.preventDefault(); showTip(t); return; }
+  if (openModal) return;
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) { toggleFullscreen(); return; }
+  if (phase === 'dialog' && [' ', 'Enter', 'ArrowRight'].includes(e.key) && !t.closest('button, a, input')) { e.preventDefault(); advance(); }
+});
+
+document.addEventListener('DOMContentLoaded', async () => {
+  renderMuteBtn(); renderMusicBtn(); updateCounts();
+  historyStack = [{ name: 'Start', state: JSON.parse(JSON.stringify(st)) }];
+  await probe(SCENES.study.img);           // 只等標題畫面需要的那一張
+  transitionTo('Start', 'forward', true);
+  probeAll();                               // 其他圖片在背景依序確認、預先下載
+  Music.probeAll();
+});
+</script>
+</body>
+</html>
