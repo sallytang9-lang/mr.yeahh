@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>未寫完的那一頁｜葉石濤互動視覺小說（HCI 升級版 v4.0）</title>
+<title>未寫完的那一頁｜葉石濤互動視覺小說（HCI 升級版 v4.1）</title>
 <style>
 :root {
   --bg-dark: #13161c;
@@ -578,6 +578,10 @@ function toggleFullscreen() {
 /* ================= 音效 =================
    所有選擇一律播放翻頁聲，不用聲音暗示「選對／選錯」 */
 const SFX = { page_flip: new Audio('audio/page_flip.mp3') };
+SFX.page_flip.addEventListener('error', function retryFlat() {   // 沒有 audio/ 資料夾時，改找最外層
+  SFX.page_flip.removeEventListener('error', retryFlat);
+  SFX.page_flip.src = 'page_flip.mp3';
+}, { once: true });
 SFX.page_flip.preload = 'auto';
 SFX.page_flip.volume = 0.6;
 let isMuted = store.get('yst_muted', false);
@@ -628,7 +632,7 @@ const Music = (() => {
   async function probeAll() {
     await Promise.all(Object.keys(TRACKS).map(async k => {
       files[k] = null;
-      for (const e of FILE_EXTS) { if (await probeFile(`audio/bgm_${k}${e}`)) { files[k] = `audio/bgm_${k}${e}`; return; } }
+      for (const dir of ['audio/', '']) for (const e of FILE_EXTS) { if (await probeFile(`${dir}bgm_${k}${e}`)) { files[k] = `${dir}bgm_${k}${e}`; return; } }
     }));
   }
 
@@ -850,7 +854,9 @@ function probe(src) {
 async function probeNow(src) {
   if (src in imgFound) return;
   const base = src.replace(/\.[a-z0-9]+$/i, ''), given = src.slice(base.length);
-  const tries = [given, ...EXTS.filter(e => e !== given)].map(e => base + e);
+  const exts = [given, ...EXTS.filter(e => e !== given)];
+  const flat = base.replace(/^.*\//, '');           // 檔案被放在最外層（沒有 images/ 資料夾）時的路徑
+  const tries = [...exts.map(e => base + e), ...exts.map(e => flat + e)];
   for (const url of tries) { if (await loadOne(url)) { imgFound[src] = url; return; } }
   imgFound[src] = null;
 }
